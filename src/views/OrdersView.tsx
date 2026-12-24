@@ -71,6 +71,15 @@ export default function OrdersView() {
     setSubmittedEmail(normalized);
   };
 
+  const handleDownload = async (item: OrderItem) => {
+    const link = document.createElement('a');
+    link.href = item.image_url;
+    link.download = item.file_name || `${item.title}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <h1 className="text-3xl font-extrabold text-stone-900">My Orders &amp; Downloads</h1>
@@ -117,49 +126,60 @@ export default function OrdersView() {
       )}
 
       <div className="mt-8 space-y-6">
-        {orders.map((order) => (
-          <section key={order.id} className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 bg-stone-50 px-5 py-3">
-              <div>
-                <p className="text-sm font-bold text-stone-900">Order #{order.id.slice(0, 8)}</p>
-                <p className="text-xs text-stone-500">{formatDate(order.created_at)}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
-                  {order.status}
-                </span>
-                <span className="text-sm font-extrabold text-stone-900">
-                  {formatPrice(order.total_cents)}
-                </span>
-              </div>
-            </header>
-
-            <div className="divide-y divide-stone-100">
-              {(items[order.id] ?? []).map((item) => (
-                <div key={item.id} className="flex items-center gap-4 px-5 py-4">
-                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-stone-100">
-                    <img src={item.image_url} alt={item.title} className="h-full w-full object-cover" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-stone-900">{item.title}</p>
-                    <p className="flex items-center gap-1 text-xs text-stone-500">
-                      <FileImage className="h-3 w-3" /> {item.file_name} · {formatPrice(item.price_cents)}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => alert(`In production, this downloads ${item.file_name} — your clean, full-resolution PNG.`)}
-                    className="flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-xs font-bold text-stone-900 transition hover:bg-amber-300 active:scale-95"
-                  >
-                    <Download className="h-3.5 w-3.5" /> Download
-                  </button>
+        {orders.map((order) => {
+          const isPaid = order.status === 'paid';
+          return (
+            <section key={order.id} className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 bg-stone-50 px-5 py-3">
+                <div>
+                  <p className="text-sm font-bold text-stone-900">Order #{order.id.slice(0, 8)}</p>
+                  <p className="text-xs text-stone-500">{formatDate(order.created_at)}</p>
                 </div>
-              ))}
-              {(items[order.id] ?? []).length === 0 && (
-                <p className="px-5 py-4 text-sm text-stone-400">Loading items…</p>
-              )}
-            </div>
-          </section>
-        ))}
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${
+                      isPaid
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {order.status}
+                  </span>
+                  <span className="text-sm font-extrabold text-stone-900">
+                    {formatPrice(order.total_cents)}
+                  </span>
+                </div>
+              </header>
+
+              <div className="divide-y divide-stone-100">
+                {(items[order.id] ?? []).map((item) => (
+                  <div key={item.id} className="flex items-center gap-4 px-5 py-4">
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-stone-100">
+                      <img src={item.image_url} alt={item.title} className="h-full w-full object-cover" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-stone-900">{item.title}</p>
+                      <p className="flex items-center gap-1 text-xs text-stone-500">
+                        <FileImage className="h-3 w-3" /> {item.file_name} · {formatPrice(item.price_cents)}
+                      </p>
+                    </div>
+                    {isPaid && (
+                      <button
+                        onClick={() => handleDownload(item)}
+                        className="flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-xs font-bold text-stone-900 transition hover:bg-amber-300 active:scale-95"
+                      >
+                        <Download className="h-3.5 w-3.5" /> Download
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {(items[order.id] ?? []).length === 0 && (
+                  <p className="px-5 py-4 text-sm text-stone-400">Loading items…</p>
+                )}
+              </div>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

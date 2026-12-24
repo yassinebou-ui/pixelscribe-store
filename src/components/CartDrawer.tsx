@@ -1,5 +1,6 @@
 import { CartLine } from '@/types';
 import { formatPrice } from '@/lib/format';
+import Watermark from '@/components/Watermark';
 import { X, Trash2, CreditCard, Lock, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -42,7 +43,7 @@ export default function CartDrawer({
     setPlacing(true);
     try {
       await onCheckout(name.trim(), email.trim().toLowerCase());
-    } catch (e) {
+    } catch {
       setError('Something went wrong placing your order. Please try again.');
       setPlacing(false);
     }
@@ -85,7 +86,7 @@ export default function CartDrawer({
                 <div key={design.id} className="flex gap-3 py-4">
                   <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-stone-100">
                     <img src={design.image_url} alt={design.title} className="h-full w-full object-cover" />
-                    <div className="pointer-events-none absolute inset-0 bg-stone-900/10" />
+                    <Watermark dense />
                   </div>
                   <div className="flex flex-1 flex-col">
                     <p className="text-sm font-semibold leading-snug text-stone-900">{design.title}</p>
@@ -166,7 +167,7 @@ export default function CartDrawer({
               </button>
               <p className="flex items-center justify-center gap-1.5 text-[11px] text-stone-400">
                 <Lock className="h-3 w-3" />
-                PayPal button placeholder — no real payment is processed
+                PayPal checkout requires live verification before unlocking PNG files
               </p>
             </div>
           </>

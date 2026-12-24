@@ -9,7 +9,7 @@ import DesignModal from '@/components/DesignModal';
 import CartDrawer from '@/components/CartDrawer';
 import OrdersView from '@/views/OrdersView';
 import AdminView from '@/views/AdminView';
-import { Loader2, PackageSearch, Sparkles } from 'lucide-react';
+import { Loader2, PackageSearch, Sparkles, Flame } from 'lucide-react';
 
 type View = 'shop' | 'orders' | 'admin';
 
@@ -58,6 +58,18 @@ export default function App() {
     const map: Record<string, number> = {};
     for (const d of designs) map[d.niche] = (map[d.niche] ?? 0) + 1;
     return map;
+  }, [designs]);
+
+  const bestsellers = useMemo(() => {
+    return [...designs]
+      .sort((a, b) => {
+        const salesDiff = ((b as Design & { sales_count?: number }).sales_count ?? 0) -
+          ((a as Design & { sales_count?: number }).sales_count ?? 0);
+        if (salesDiff !== 0) return salesDiff;
+        return ((b as Design & { rating_avg?: number }).rating_avg ?? 0) -
+          ((a as Design & { rating_avg?: number }).rating_avg ?? 0);
+      })
+      .slice(0, 4);
   }, [designs]);
 
   const filtered = useMemo(() => {
@@ -138,6 +150,8 @@ export default function App() {
     setView('orders');
   };
 
+  const showBestsellers = !loading && !loadError && !search.trim() && niche === 'All' && bestsellers.length > 0;
+
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
       <Header
@@ -161,6 +175,25 @@ export default function App() {
               commercial license included. Previews are watermarked — purchased files ship clean.
             </p>
           </section>
+
+          {showBestsellers && (
+            <section className="mt-8">
+              <div className="mb-4 flex items-center gap-2">
+                <Flame className="h-5 w-5 text-amber-500" />
+                <h2 className="text-lg font-extrabold text-stone-900">Bestsellers</h2>
+              </div>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {bestsellers.map((d) => (
+                  <DesignCard
+                    key={d.id}
+                    design={d}
+                    onOpen={setModalDesign}
+                    onAdd={addToCart}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="mt-8 flex flex-col gap-4">
             <SearchBar value={search} onChange={setSearch} />

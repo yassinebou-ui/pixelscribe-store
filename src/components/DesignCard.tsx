@@ -1,15 +1,23 @@
 import { Design } from '@/types';
 import { formatPrice } from '@/lib/format';
 import Watermark from '@/components/Watermark';
-import { Eye } from 'lucide-react';
+import { Eye, Star } from 'lucide-react';
 
 interface DesignCardProps {
-  design: Design;
+  design: Design & {
+    sales_count?: number;
+    rating_avg?: number;
+    rating_count?: number;
+  };
   onOpen: (d: Design) => void;
   onAdd: (d: Design) => void;
 }
 
 export default function DesignCard({ design, onOpen, onAdd }: DesignCardProps) {
+  const ratingAvg = Number(design.rating_avg ?? 5).toFixed(1);
+  const ratingCount = design.rating_count ?? 0;
+  const isBestseller = (design.sales_count ?? 0) >= 10;
+
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:shadow-lg">
       <div className="relative">
@@ -32,6 +40,11 @@ export default function DesignCard({ design, onOpen, onAdd }: DesignCardProps) {
         <span className="absolute left-3 top-3 rounded-full bg-stone-900/85 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-300 backdrop-blur">
           {design.niche}
         </span>
+        {isBestseller && (
+          <span className="absolute right-3 top-3 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-stone-900 shadow-sm">
+            Bestseller
+          </span>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
@@ -39,6 +52,11 @@ export default function DesignCard({ design, onOpen, onAdd }: DesignCardProps) {
         <p className="line-clamp-2 flex-1 text-xs leading-relaxed text-stone-500">
           {design.description}
         </p>
+        <div className="flex items-center gap-1.5 text-xs text-stone-600">
+          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+          <span className="font-bold text-stone-900">{ratingAvg}</span>
+          <span className="text-stone-400">({ratingCount})</span>
+        </div>
         <div className="mt-1 flex items-center justify-between gap-2">
           <span className="text-base font-extrabold text-stone-900">
             {formatPrice(design.price_cents)}
