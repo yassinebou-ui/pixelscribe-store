@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState, useCallback, FormEvent, ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, FormEvent, ChangeEvent } from 'react';
 import Header, { AppView, Lang } from './components/Header';
-import PayPalCheckoutButton, { PayPalOrderDetails } from './components/PayPalCheckoutButton';
+// @ts-expect-error MockupGenerator is a JSX component
+import MockupGenerator from './components/MockupGenerator';
 import { CartLine, Design, SITE_URL } from './types';
 import {
   ownerService,
   OwnerOrderSummary,
   OwnerReviewItem,
 } from './services/ownerService';
-import { recordPayPalOrder, listLocalOrders } from './services/ordersService';
 import {
   Search,
   ArrowLeft,
@@ -52,18 +52,6 @@ type ProductDisclosureAnswers = {
   howCreated: string;
 };
 
-type CheckoutTranslation = {
-  successTitle: string;
-  orderRef: string;
-  errorPrefix: string;
-  syncNote: string;
-  loading: string;
-  capturing: string;
-  captureFailed: string;
-  sdkLoadFailed: string;
-  missingClientId: string;
-};
-
 type Translation = {
   banner: string;
   homeNav: string;
@@ -93,7 +81,6 @@ type Translation = {
   total: string;
   prevPage: string;
   nextPage: string;
-  checkout: CheckoutTranslation;
   ownerLogin: {
     title: string;
     subtitle: string;
@@ -187,17 +174,6 @@ const BASE_TRANSLATION: Translation = {
   total: 'Total',
   prevPage: 'Prev',
   nextPage: 'Next',
-  checkout: {
-    successTitle: 'Payment confirmed via PayPal.',
-    orderRef: 'Order ID',
-    errorPrefix: 'Checkout error',
-    syncNote: 'Saved locally (Supabase sync pending).',
-    loading: 'Loading PayPal...',
-    capturing: 'Confirming payment...',
-    captureFailed: 'Unable to complete PayPal checkout.',
-    sdkLoadFailed: 'Failed to load PayPal SDK.',
-    missingClientId: 'Add VITE_PAYPAL_CLIENT_ID to your environment to enable PayPal.',
-  },
   ownerLogin: {
     title: 'NAHTAS Owner Access',
     subtitle: 'Enter your email and password to open the dashboard',
@@ -296,17 +272,6 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     total: 'المجموع',
     prevPage: 'السابق',
     nextPage: 'التالي',
-    checkout: {
-      successTitle: 'تم تأكيد الدفع عبر PayPal.',
-      orderRef: 'رقم الطلب',
-      errorPrefix: 'خطأ في الدفع',
-      syncNote: 'تم الحفظ محلياً (بانتظار مزامنة Supabase).',
-      loading: 'جاري تحميل PayPal...',
-      capturing: 'جاري تأكيد الدفع...',
-      captureFailed: 'تعذر إتمام الدفع عبر PayPal.',
-      sdkLoadFailed: 'فشل تحميل سكربت PayPal.',
-      missingClientId: 'أضف VITE_PAYPAL_CLIENT_ID في ملف البيئة لتفعيل زر PayPal.',
-    },
     ownerLogin: {
       ...BASE_TRANSLATION.ownerLogin,
       subtitle: 'أدخل البريد وكلمة السر لفتح لوحة التحكم',
@@ -388,17 +353,6 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     close: 'Fermer',
     emptyCart: 'Votre panier est vide.',
     total: 'Total',
-    checkout: {
-      successTitle: 'Paiement confirmé via PayPal.',
-      orderRef: 'Référence',
-      errorPrefix: 'Erreur de paiement',
-      syncNote: 'Enregistré localement (synchronisation Supabase en attente).',
-      loading: 'Chargement de PayPal...',
-      capturing: 'Confirmation du paiement...',
-      captureFailed: 'Impossible de finaliser le paiement PayPal.',
-      sdkLoadFailed: 'Échec du chargement du SDK PayPal.',
-      missingClientId: 'Ajoutez VITE_PAYPAL_CLIENT_ID dans votre environnement pour activer PayPal.',
-    },
   },
   de: {
     ...BASE_TRANSLATION,
@@ -413,17 +367,6 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     close: 'Schließen',
     emptyCart: 'Ihr Warenkorb ist leer.',
     total: 'Gesamt',
-    checkout: {
-      successTitle: 'Zahlung über PayPal bestätigt.',
-      orderRef: 'Bestell-ID',
-      errorPrefix: 'Zahlungsfehler',
-      syncNote: 'Lokal gespeichert (Supabase-Sync ausstehend).',
-      loading: 'PayPal wird geladen...',
-      capturing: 'Zahlung wird bestätigt...',
-      captureFailed: 'PayPal-Zahlung konnte nicht abgeschlossen werden.',
-      sdkLoadFailed: 'PayPal-SDK konnte nicht geladen werden.',
-      missingClientId: 'Fügen Sie VITE_PAYPAL_CLIENT_ID in Ihrer Umgebung hinzu, um PayPal zu aktivieren.',
-    },
   },
 };
 
@@ -713,19 +656,7 @@ export default function App() {
   }, []);
 
   const [designs, setDesigns] = useState<StoreDesign[]>(INITIAL_DESIGNS);
-  const [orders, setOrders] = useState<OwnerOrderDetailed[]>(() => {
-    const local = listLocalOrders().map((o) => ({
-      id: o.id,
-      customer_email: o.customer_email ?? 'paypal-buyer@nahtas.store',
-      product_title: o.items_summary,
-      quantity: 1,
-      total_cents: o.total_cents,
-      status: o.status,
-      created_at: o.created_at,
-      items_count: 1,
-    }));
-    return [...local, ...INITIAL_ORDERS];
-  });
+  const [orders] = useState<OwnerOrderDetailed[]>(INITIAL_ORDERS);
   const [reviews] = useState<OwnerReviewItem[]>(INITIAL_REVIEWS);
 
   const [view, setView] = useState<AppView>('home');
@@ -744,8 +675,6 @@ export default function App() {
     }
   });
   const [cartOpen, setCartOpen] = useState(false);
-  const [checkoutNotice, setCheckoutNotice] = useState('');
-  const [checkoutError, setCheckoutError] = useState('');
 
   const [ownerUnlocked, setOwnerUnlocked] = useState<boolean>(
     () => ownerService.getSession().unlocked
@@ -778,57 +707,7 @@ export default function App() {
   const [howCreated, setHowCreated] = useState('');
 
   const [ownerNotice, setOwnerNotice] = useState('');
-
-  const cartTotalCents = useMemo(
-    () => cart.reduce((sum, l) => sum + l.qty * l.design.price_cents, 0),
-    [cart]
-  );
-
-  const handlePayPalSuccess = useCallback(
-    async (details: PayPalOrderDetails) => {
-      setCheckoutError('');
-      const summary = cart
-        .map((line) => `${line.design.title} x${line.qty}`)
-        .join(', ');
-
-      const result = await recordPayPalOrder({
-        paypalOrderId: details.paypalOrderId,
-        customerEmail: details.payerEmail,
-        itemsSummary: summary || 'NAHTAS Digital Order',
-        totalCents: cartTotalCents,
-        currency: 'USD',
-        lang,
-      });
-
-      setOrders((prev) => [
-        {
-          id: result.order.id,
-          customer_email: result.order.customer_email ?? 'paypal-buyer@nahtas.store',
-          product_title: result.order.items_summary,
-          quantity: cart.reduce((acc, l) => acc + l.qty, 0) || 1,
-          total_cents: result.order.total_cents,
-          status: 'paid',
-          created_at: result.order.created_at,
-          items_count: cart.reduce((acc, l) => acc + l.qty, 0) || 1,
-        },
-        ...prev,
-      ]);
-
-      setCart([]);
-      const syncSuffix = result.syncedToSupabase ? '' : ` (${t.checkout.syncNote})`;
-      setCheckoutNotice(
-        `${t.checkout.successTitle} ${t.checkout.orderRef}: ${details.paypalOrderId}${syncSuffix}`
-      );
-    },
-    [cart, cartTotalCents, lang, t.checkout.orderRef, t.checkout.successTitle, t.checkout.syncNote]
-  );
-
-  const handlePayPalError = useCallback(
-    (message: string) => {
-      setCheckoutError(`${t.checkout.errorPrefix}: ${message}`);
-    },
-    [t.checkout.errorPrefix]
-  );
+  const [uploadMode, setUploadMode] = useState<'product' | 'mockup'>('product');
 
   const activeTypeConfig = useMemo(
     () => digitalTypes.find((d) => d.id === newDigitalType) ?? digitalTypes[0],
@@ -1080,10 +959,7 @@ export default function App() {
         view={view}
         onNavigate={handleNavigate}
         cart={cart}
-        onOpenCart={() => {
-          setCheckoutError('');
-          setCartOpen(true);
-        }}
+        onOpenCart={() => setCartOpen(true)}
         isOwner={ownerUnlocked}
         ownerUnlocked={ownerUnlocked}
         onLockOwner={handleLockOwner}
@@ -1318,8 +1194,6 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => {
-                              setCheckoutNotice('');
-                              setCheckoutError('');
                               setCart((prev) => {
                                 const existing = prev.find((l) => l.design.id === item.id);
                                 if (existing) {
@@ -1367,195 +1241,232 @@ export default function App() {
               );
             })()}
           </section>
-        ) : view === 'upload' ? (
-          <section className="mx-auto max-w-3xl rounded-3xl border-2 border-[#2D241E] bg-white p-6 shadow-[6px_6px_0px_#2D241E]">
-            <div className="mb-5 flex items-center gap-2">
-              <Upload className="h-5 w-5 text-[#C6613A]" />
-              <h1 className="text-2xl font-black">{t.uploadView.title}</h1>
+        ) : view === 'upload' && ownerUnlocked ? (
+          <section className="mx-auto max-w-6xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border-2 border-[#2D241E] bg-white px-6 py-4 shadow-[6px_6px_0px_#2D241E]">
+              <div className="flex items-center gap-2">
+                <Upload className="h-5 w-5 text-[#C6613A]" />
+                <h1 className="text-2xl font-black">
+                  {uploadMode === 'mockup' ? 'NAHTAS Mockup Studio' : t.uploadView.title}
+                </h1>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setUploadMode('product')}
+                  className={`rounded-full border-2 border-[#2D241E] px-4 py-1.5 text-xs font-black ${
+                    uploadMode === 'product'
+                      ? 'bg-[#2D241E] text-[#FAF5EB]'
+                      : 'bg-[#FAF5EB] text-[#2D241E]'
+                  }`}
+                >
+                  {t.uploadView.title}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUploadMode('mockup')}
+                  className={`rounded-full border-2 border-[#2D241E] px-4 py-1.5 text-xs font-black ${
+                    uploadMode === 'mockup'
+                      ? 'bg-[#C6613A] text-[#FAF5EB]'
+                      : 'bg-[#FAF5EB] text-[#2D241E]'
+                  }`}
+                >
+                  NAHTAS Mockup Studio
+                </button>
+              </div>
             </div>
 
-            <form onSubmit={handleCreateProduct} className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-black">
-                    {t.uploadView.digitalTypeLabel}
-                  </label>
-                  <select
-                    value={newDigitalType}
-                    onChange={(e) => {
-                      const nextType = e.target.value;
-                      setNewDigitalType(nextType);
-                      setNewSubcategory((subcategoriesByType[nextType] ?? [])[0] ?? '');
-                    }}
-                    className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
-                  >
-                    {digitalTypes.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            {uploadMode === 'mockup' ? (
+              <div className="overflow-hidden rounded-3xl border-2 border-[#2D241E] bg-slate-950 shadow-[6px_6px_0px_#2D241E]">
+                <MockupGenerator />
+              </div>
+            ) : (
+              <div className="mx-auto max-w-3xl rounded-3xl border-2 border-[#2D241E] bg-white p-6 shadow-[6px_6px_0px_#2D241E]">
+                <form onSubmit={handleCreateProduct} className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-black">
+                        {t.uploadView.digitalTypeLabel}
+                      </label>
+                      <select
+                        value={newDigitalType}
+                        onChange={(e) => {
+                          const nextType = e.target.value;
+                          setNewDigitalType(nextType);
+                          setNewSubcategory((subcategoriesByType[nextType] ?? [])[0] ?? '');
+                        }}
+                        className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
+                      >
+                        {digitalTypes.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                {activeTypeConfig?.hasSubcategory && (
-                  <div>
-                    <label className="mb-1 block text-xs font-black">
-                      {t.uploadView.subcategoryLabel}
-                    </label>
+                    {activeTypeConfig?.hasSubcategory && (
+                      <div>
+                        <label className="mb-1 block text-xs font-black">
+                          {t.uploadView.subcategoryLabel}
+                        </label>
+                        <select
+                          value={newSubcategory}
+                          onChange={(e) => setNewSubcategory(e.target.value)}
+                          className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
+                        >
+                          {availableSubcategories.map((sub) => (
+                            <option key={sub} value={sub}>
+                              {sub}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+
+                  <input
+                    type="text"
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    placeholder={t.uploadView.titlePlaceholder}
+                    className="w-full rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+                    required
+                  />
+
+                  <textarea
+                    value={newDescription}
+                    onChange={(e) => setNewDescription(e.target.value)}
+                    placeholder={t.uploadView.descriptionPlaceholder}
+                    className="w-full rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+                    rows={3}
+                  />
+
+                  <input
+                    type="text"
+                    value={newTags}
+                    onChange={(e) => setNewTags(e.target.value)}
+                    placeholder={t.uploadView.tagsPlaceholder}
+                    className="w-full rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+                  />
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-black">
+                        {t.uploadView.mockupLabel}
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleMockupFilesChange}
+                        className="w-full text-xs font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-black">
+                        {t.uploadView.fileLabel}
+                      </label>
+                      <input
+                        type="file"
+                        onChange={handleProductFileChange}
+                        className="w-full text-xs font-bold"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {activeTypeConfig?.measureMode === 'design' && (
+                    <div className="grid grid-cols-2 gap-4">
+                      <input
+                        type="text"
+                        value={measureWidth}
+                        onChange={(e) => setMeasureWidth(e.target.value)}
+                        placeholder={t.uploadView.widthPlaceholder}
+                        className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+                      />
+                      <input
+                        type="text"
+                        value={measureHeight}
+                        onChange={(e) => setMeasureHeight(e.target.value)}
+                        placeholder={t.uploadView.heightPlaceholder}
+                        className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+                      />
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <select
-                      value={newSubcategory}
-                      onChange={(e) => setNewSubcategory(e.target.value)}
-                      className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
+                      value={whoMadeIt}
+                      onChange={(e) => setWhoMadeIt(e.target.value)}
+                      className="rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-xs font-bold"
+                      required
                     >
-                      {availableSubcategories.map((sub) => (
-                        <option key={sub} value={sub}>
-                          {sub}
+                      <option value="">{t.uploadView.q1Label}</option>
+                      {WHO_MADE_IT_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={whatIsIt}
+                      onChange={(e) => setWhatIsIt(e.target.value)}
+                      className="rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-xs font-bold"
+                      required
+                    >
+                      <option value="">{t.uploadView.q2Label}</option>
+                      {WHAT_IS_IT_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={howCreated}
+                      onChange={(e) => setHowCreated(e.target.value)}
+                      className="rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-xs font-bold"
+                      required
+                    >
+                      <option value="">{t.uploadView.q3Label}</option>
+                      {HOW_CREATED_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
                         </option>
                       ))}
                     </select>
                   </div>
-                )}
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={newPrice}
+                      onChange={(e) => setNewPrice(e.target.value)}
+                      placeholder={t.uploadView.priceLabel}
+                      className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+                    />
+                    <input
+                      type="number"
+                      min="1"
+                      value={newStockQty}
+                      onChange={(e) => setNewStockQty(e.target.value)}
+                      placeholder={t.uploadView.stockQtyLabel}
+                      className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="rounded-full border-2 border-[#2D241E] bg-[#C6613A] px-6 py-2.5 text-sm font-black text-[#FAF5EB]"
+                  >
+                    {t.uploadView.submit}
+                  </button>
+                </form>
               </div>
-
-              <input
-                type="text"
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder={t.uploadView.titlePlaceholder}
-                className="w-full rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
-                required
-              />
-
-              <textarea
-                value={newDescription}
-                onChange={(e) => setNewDescription(e.target.value)}
-                placeholder={t.uploadView.descriptionPlaceholder}
-                className="w-full rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
-                rows={3}
-              />
-
-              <input
-                type="text"
-                value={newTags}
-                onChange={(e) => setNewTags(e.target.value)}
-                placeholder={t.uploadView.tagsPlaceholder}
-                className="w-full rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
-              />
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-black">
-                    {t.uploadView.mockupLabel}
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleMockupFilesChange}
-                    className="w-full text-xs font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-black">
-                    {t.uploadView.fileLabel}
-                  </label>
-                  <input
-                    type="file"
-                    onChange={handleProductFileChange}
-                    className="w-full text-xs font-bold"
-                    required
-                  />
-                </div>
-              </div>
-
-              {activeTypeConfig?.measureMode === 'design' && (
-                <div className="grid grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    value={measureWidth}
-                    onChange={(e) => setMeasureWidth(e.target.value)}
-                    placeholder={t.uploadView.widthPlaceholder}
-                    className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
-                  />
-                  <input
-                    type="text"
-                    value={measureHeight}
-                    onChange={(e) => setMeasureHeight(e.target.value)}
-                    placeholder={t.uploadView.heightPlaceholder}
-                    className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <select
-                  value={whoMadeIt}
-                  onChange={(e) => setWhoMadeIt(e.target.value)}
-                  className="rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-xs font-bold"
-                  required
-                >
-                  <option value="">{t.uploadView.q1Label}</option>
-                  {WHO_MADE_IT_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={whatIsIt}
-                  onChange={(e) => setWhatIsIt(e.target.value)}
-                  className="rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-xs font-bold"
-                  required
-                >
-                  <option value="">{t.uploadView.q2Label}</option>
-                  {WHAT_IS_IT_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={howCreated}
-                  onChange={(e) => setHowCreated(e.target.value)}
-                  className="rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-xs font-bold"
-                  required
-                >
-                  <option value="">{t.uploadView.q3Label}</option>
-                  {HOW_CREATED_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={newPrice}
-                  onChange={(e) => setNewPrice(e.target.value)}
-                  placeholder={t.uploadView.priceLabel}
-                  className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
-                />
-                <input
-                  type="number"
-                  min="1"
-                  value={newStockQty}
-                  onChange={(e) => setNewStockQty(e.target.value)}
-                  placeholder={t.uploadView.stockQtyLabel}
-                  className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="rounded-full border-2 border-[#2D241E] bg-[#C6613A] px-6 py-2.5 text-sm font-black text-[#FAF5EB]"
-              >
-                {t.uploadView.submit}
-              </button>
-            </form>
+            )}
           </section>
         ) : view === 'dashboard' ? (
           <section className="space-y-6">
@@ -1661,7 +1572,7 @@ export default function App() {
       {cartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
           <div className="flex h-full w-full max-w-md flex-col justify-between border-s-2 border-[#2D241E] bg-[#FAF5EB] p-6">
-            <div className="overflow-y-auto">
+            <div>
               <div className="flex items-center justify-between border-b-2 border-[#2D241E] pb-3">
                 <h2 className="text-lg font-black">{t.yourCart}</h2>
                 <button
@@ -1673,18 +1584,6 @@ export default function App() {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-
-              {checkoutNotice && (
-                <div className="mt-4 rounded-2xl border-2 border-[#2D241E] bg-[#CE9E6E]/35 p-3 text-xs font-extrabold">
-                  {checkoutNotice}
-                </div>
-              )}
-
-              {checkoutError && (
-                <div className="mt-4 rounded-2xl border-2 border-[#2D241E] bg-white p-3 text-xs font-extrabold text-[#C6613A]">
-                  {checkoutError}
-                </div>
-              )}
 
               <div className="mt-4 space-y-3">
                 {cart.length === 0 ? (
@@ -1746,22 +1645,16 @@ export default function App() {
               </div>
             </div>
 
-            <div className="space-y-4 border-t-2 border-[#2D241E] pt-4">
+            <div className="border-t-2 border-[#2D241E] pt-4">
               <div className="flex items-center justify-between text-base font-black">
                 <span>{t.total}</span>
-                <span>${(cartTotalCents / 100).toFixed(2)}</span>
+                <span>
+                  $
+                  {(
+                    cart.reduce((sum, l) => sum + l.qty * l.design.price_cents, 0) / 100
+                  ).toFixed(2)}
+                </span>
               </div>
-
-              {cartTotalCents > 0 && (
-                <PayPalCheckoutButton
-                  totalCents={cartTotalCents}
-                  currency="USD"
-                  lang={lang}
-                  labels={t.checkout}
-                  onSuccess={handlePayPalSuccess}
-                  onError={handlePayPalError}
-                />
-              )}
             </div>
           </div>
         </div>

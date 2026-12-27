@@ -1,0 +1,66 @@
+[
+  {
+    "id": "women-black",
+    "category": "women",
+    "name": "نسائي - أسود",
+    "src": "/mockups/women/women-tee-black.jpeg",
+    "blend": "source-over",
+    "box": { "x": 0.5, "y": 0.48, "scale": 0.36, "rot": 0 }
+  },
+  {
+    "id": "women-white",
+    "category": "women",
+    "name": "نسائي - أبيض",
+    "src": "/mockups/women/women-tee-white.jpeg",
+    "blend": "multiply",
+    "box": { "x": 0.5, "y": 0.48, "scale": 0.36, "rot": 0 }
+  },
+  {
+    "id": "men-black",
+    "category": "men",
+    "name": "رجالي - أسود",
+    "src": "/mockups/men/man-tee-black.png",
+    "blend": "source-over",
+    "box": { "x": 0.5, "y": 0.48, "scale": 0.38, "rot": 0 }
+  },
+  {
+    "id": "men-white",
+    "category": "men",
+    "name": "رجالي - أبيض",
+    "src": "/mockups/men/man-tee-white.png",
+    "blend": "multiply",
+    "box": { "x": 0.5, "y": 0.48, "scale": 0.38, "rot": 0 }
+  },
+  {
+    "id": "boys-black",
+    "category": "boys",
+    "name": "أطفال ذكور - أسود",
+    "src": "/mockups/boys/boys-tee-black.jpeg",
+    "blend": "source-over",
+    "box": { "x": 0.5, "y": 0.5, "scale": 0.34, "rot": 0 }
+  },
+  {
+    "id": "boys-white",
+    "category": "boys",
+    "name": "أطفال ذكور - أبيض",
+    "src": "/mockups/boys/boys-tee-white.jpeg",
+    "blend": "multiply",
+    "box": { "x": 0.5, "y": 0.5, "scale": 0.34, "rot": 0 }
+  },
+  {
+    "id": "girls-black",
+    "category": "girls",
+    "name": "أطفال بنات - أسود",
+    "src": "/mockups/girls/girls-tee-black.jpeg",
+    "blend": "source-over",
+    "box": { "x": 0.5, "y": 0.5, "scale": 0.34, "rot": 0 }
+  },
+  {
+    "id": "girls-white",
+    "category": "girls",
+    "name": "أطفال بنات - أبيض",
+    "src": "/mockups/girls/girls-tee-white.jpeg",
+    "blend": "multiply",
+    "box": { "x": 0.5, "y": 0.5, "scale": 0.34, "rot": 0 }
+  }
+]
