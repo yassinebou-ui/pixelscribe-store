@@ -1,16 +1,16 @@
-import { useEffect, useMemo, useState, FormEvent, ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, useCallback, FormEvent, ChangeEvent } from 'react';
 import Header, { AppView, Lang } from './components/Header';
+import PayPalCheckoutButton, { PayPalOrderDetails } from './components/PayPalCheckoutButton';
 import { CartLine, Design, SITE_URL } from './types';
 import {
   ownerService,
   OwnerOrderSummary,
   OwnerReviewItem,
 } from './services/ownerService';
+import { recordPayPalOrder, listLocalOrders } from './services/ordersService';
 import {
   Search,
   ArrowLeft,
-  Flame,
-  Package,
   Plus,
   Minus,
   Trash2,
@@ -19,14 +19,7 @@ import {
   LayoutGrid,
   Upload,
   Star,
-  Eye,
-  EyeOff,
-  PackageCheck,
-  FileText,
-  Download,
   X,
-  Pencil,
-  Check,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'nahtas_cart_v1';
@@ -59,6 +52,18 @@ type ProductDisclosureAnswers = {
   howCreated: string;
 };
 
+type CheckoutTranslation = {
+  successTitle: string;
+  orderRef: string;
+  errorPrefix: string;
+  syncNote: string;
+  loading: string;
+  capturing: string;
+  captureFailed: string;
+  sdkLoadFailed: string;
+  missingClientId: string;
+};
+
 type Translation = {
   banner: string;
   homeNav: string;
@@ -88,6 +93,7 @@ type Translation = {
   total: string;
   prevPage: string;
   nextPage: string;
+  checkout: CheckoutTranslation;
   ownerLogin: {
     title: string;
     subtitle: string;
@@ -181,6 +187,17 @@ const BASE_TRANSLATION: Translation = {
   total: 'Total',
   prevPage: 'Prev',
   nextPage: 'Next',
+  checkout: {
+    successTitle: 'Payment confirmed via PayPal.',
+    orderRef: 'Order ID',
+    errorPrefix: 'Checkout error',
+    syncNote: 'Saved locally (Supabase sync pending).',
+    loading: 'Loading PayPal...',
+    capturing: 'Confirming payment...',
+    captureFailed: 'Unable to complete PayPal checkout.',
+    sdkLoadFailed: 'Failed to load PayPal SDK.',
+    missingClientId: 'Add VITE_PAYPAL_CLIENT_ID to your environment to enable PayPal.',
+  },
   ownerLogin: {
     title: 'NAHTAS Owner Access',
     subtitle: 'Enter your email and password to open the dashboard',
@@ -279,6 +296,17 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     total: 'المجموع',
     prevPage: 'السابق',
     nextPage: 'التالي',
+    checkout: {
+      successTitle: 'تم تأكيد الدفع عبر PayPal.',
+      orderRef: 'رقم الطلب',
+      errorPrefix: 'خطأ في الدفع',
+      syncNote: 'تم الحفظ محلياً (بانتظار مزامنة Supabase).',
+      loading: 'جاري تحميل PayPal...',
+      capturing: 'جاري تأكيد الدفع...',
+      captureFailed: 'تعذر إتمام الدفع عبر PayPal.',
+      sdkLoadFailed: 'فشل تحميل سكربت PayPal.',
+      missingClientId: 'أضف VITE_PAYPAL_CLIENT_ID في ملف البيئة لتفعيل زر PayPal.',
+    },
     ownerLogin: {
       ...BASE_TRANSLATION.ownerLogin,
       subtitle: 'أدخل البريد وكلمة السر لفتح لوحة التحكم',
@@ -360,6 +388,17 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     close: 'Fermer',
     emptyCart: 'Votre panier est vide.',
     total: 'Total',
+    checkout: {
+      successTitle: 'Paiement confirmé via PayPal.',
+      orderRef: 'Référence',
+      errorPrefix: 'Erreur de paiement',
+      syncNote: 'Enregistré localement (synchronisation Supabase en attente).',
+      loading: 'Chargement de PayPal...',
+      capturing: 'Confirmation du paiement...',
+      captureFailed: 'Impossible de finaliser le paiement PayPal.',
+      sdkLoadFailed: 'Échec du chargement du SDK PayPal.',
+      missingClientId: 'Ajoutez VITE_PAYPAL_CLIENT_ID dans votre environnement pour activer PayPal.',
+    },
   },
   de: {
     ...BASE_TRANSLATION,
@@ -374,6 +413,17 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     close: 'Schließen',
     emptyCart: 'Ihr Warenkorb ist leer.',
     total: 'Gesamt',
+    checkout: {
+      successTitle: 'Zahlung über PayPal bestätigt.',
+      orderRef: 'Bestell-ID',
+      errorPrefix: 'Zahlungsfehler',
+      syncNote: 'Lokal gespeichert (Supabase-Sync ausstehend).',
+      loading: 'PayPal wird geladen...',
+      capturing: 'Zahlung wird bestätigt...',
+      captureFailed: 'PayPal-Zahlung konnte nicht abgeschlossen werden.',
+      sdkLoadFailed: 'PayPal-SDK konnte nicht geladen werden.',
+      missingClientId: 'Fügen Sie VITE_PAYPAL_CLIENT_ID in Ihrer Umgebung hinzu, um PayPal zu aktivieren.',
+    },
   },
 };
 
@@ -434,9 +484,6 @@ const DEFAULT_SUBCATEGORIES_BY_TYPE: Record<string, string[]> = {
   'Wall Art': ['Minimalist', 'Botanical', 'Typography', 'Abstract'],
   eBooks: ['Stories', 'Guides', 'Workbooks', 'Journals'],
 };
-
-const DESIGN_UNITS = ['in', 'cm', 'px', 'mm'] as const;
-const PAPER_SIZES = ['A4', 'US Letter', 'A5', 'Legal', 'A3'] as const;
 
 type StoreDesign = Design & {
   category: string;
@@ -642,7 +689,7 @@ export default function App() {
   const t = TRANSLATIONS[lang];
   const isRtl = lang === 'ar';
 
-  const [digitalTypes, setDigitalTypes] = useState<DigitalTypeOption[]>(() => {
+  const digitalTypes = useMemo<DigitalTypeOption[]>(() => {
     try {
       const raw = localStorage.getItem(DIGITAL_TYPES_KEY);
       if (!raw) return DEFAULT_DIGITAL_TYPES;
@@ -653,9 +700,9 @@ export default function App() {
     } catch {
       return DEFAULT_DIGITAL_TYPES;
     }
-  });
+  }, []);
 
-  const [subcategoriesByType, setSubcategoriesByType] = useState<Record<string, string[]>>(() => {
+  const subcategoriesByType = useMemo<Record<string, string[]>>(() => {
     try {
       const raw = localStorage.getItem(SUBCATEGORIES_KEY);
       if (!raw) return DEFAULT_SUBCATEGORIES_BY_TYPE;
@@ -663,11 +710,23 @@ export default function App() {
     } catch {
       return DEFAULT_SUBCATEGORIES_BY_TYPE;
     }
-  });
+  }, []);
 
   const [designs, setDesigns] = useState<StoreDesign[]>(INITIAL_DESIGNS);
-  const [orders] = useState<OwnerOrderDetailed[]>(INITIAL_ORDERS);
-  const [reviews, setReviews] = useState<OwnerReviewItem[]>(INITIAL_REVIEWS);
+  const [orders, setOrders] = useState<OwnerOrderDetailed[]>(() => {
+    const local = listLocalOrders().map((o) => ({
+      id: o.id,
+      customer_email: o.customer_email ?? 'paypal-buyer@nahtas.store',
+      product_title: o.items_summary,
+      quantity: 1,
+      total_cents: o.total_cents,
+      status: o.status,
+      created_at: o.created_at,
+      items_count: 1,
+    }));
+    return [...local, ...INITIAL_ORDERS];
+  });
+  const [reviews] = useState<OwnerReviewItem[]>(INITIAL_REVIEWS);
 
   const [view, setView] = useState<AppView>('home');
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>('products');
@@ -685,6 +744,8 @@ export default function App() {
     }
   });
   const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutNotice, setCheckoutNotice] = useState('');
+  const [checkoutError, setCheckoutError] = useState('');
 
   const [ownerUnlocked, setOwnerUnlocked] = useState<boolean>(
     () => ownerService.getSession().unlocked
@@ -694,20 +755,9 @@ export default function App() {
   const [passwordError, setPasswordError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  const [mockupFiles, setMockupFiles] = useState<File[]>([]);
   const [mockupUrls, setMockupUrls] = useState<string[]>([]);
   const [newDigitalType, setNewDigitalType] = useState('Designs');
   const [newSubcategory, setNewSubcategory] = useState('Dentistry');
-
-  const [typeManagerOpen, setTypeManagerOpen] = useState(false);
-  const [newTypeName, setNewTypeName] = useState('');
-  const [newTypeHasSub, setNewTypeHasSub] = useState(true);
-  const [newTypeMeasure, setNewTypeMeasure] = useState<'design' | 'paper'>('design');
-  const [renameTypeName, setRenameTypeName] = useState('Designs');
-
-  const [subManagerOpen, setSubManagerOpen] = useState(false);
-  const [newSubName, setNewSubName] = useState('');
-  const [renameSubName, setRenameSubName] = useState('Dentistry');
 
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
@@ -717,8 +767,8 @@ export default function App() {
 
   const [measureWidth, setMeasureWidth] = useState('');
   const [measureHeight, setMeasureHeight] = useState('');
-  const [measureUnit, setMeasureUnit] = useState('in');
-  const [paperSize, setPaperSize] = useState('A4');
+  const measureUnit = 'in';
+  const paperSize = 'A4';
 
   const [newPrice, setNewPrice] = useState('6.99');
   const [newStockQty, setNewStockQty] = useState('1');
@@ -729,10 +779,56 @@ export default function App() {
 
   const [ownerNotice, setOwnerNotice] = useState('');
 
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editPreviewUrl, setEditPreviewUrl] = useState('');
-  const [editFileName, setEditFileName] = useState('');
-  const [editDeliveryKey, setEditDeliveryKey] = useState('');
+  const cartTotalCents = useMemo(
+    () => cart.reduce((sum, l) => sum + l.qty * l.design.price_cents, 0),
+    [cart]
+  );
+
+  const handlePayPalSuccess = useCallback(
+    async (details: PayPalOrderDetails) => {
+      setCheckoutError('');
+      const summary = cart
+        .map((line) => `${line.design.title} x${line.qty}`)
+        .join(', ');
+
+      const result = await recordPayPalOrder({
+        paypalOrderId: details.paypalOrderId,
+        customerEmail: details.payerEmail,
+        itemsSummary: summary || 'NAHTAS Digital Order',
+        totalCents: cartTotalCents,
+        currency: 'USD',
+        lang,
+      });
+
+      setOrders((prev) => [
+        {
+          id: result.order.id,
+          customer_email: result.order.customer_email ?? 'paypal-buyer@nahtas.store',
+          product_title: result.order.items_summary,
+          quantity: cart.reduce((acc, l) => acc + l.qty, 0) || 1,
+          total_cents: result.order.total_cents,
+          status: 'paid',
+          created_at: result.order.created_at,
+          items_count: cart.reduce((acc, l) => acc + l.qty, 0) || 1,
+        },
+        ...prev,
+      ]);
+
+      setCart([]);
+      const syncSuffix = result.syncedToSupabase ? '' : ` (${t.checkout.syncNote})`;
+      setCheckoutNotice(
+        `${t.checkout.successTitle} ${t.checkout.orderRef}: ${details.paypalOrderId}${syncSuffix}`
+      );
+    },
+    [cart, cartTotalCents, lang, t.checkout.orderRef, t.checkout.successTitle, t.checkout.syncNote]
+  );
+
+  const handlePayPalError = useCallback(
+    (message: string) => {
+      setCheckoutError(`${t.checkout.errorPrefix}: ${message}`);
+    },
+    [t.checkout.errorPrefix]
+  );
 
   const activeTypeConfig = useMemo(
     () => digitalTypes.find((d) => d.id === newDigitalType) ?? digitalTypes[0],
@@ -743,14 +839,6 @@ export default function App() {
     () => subcategoriesByType[newDigitalType] ?? [],
     [subcategoriesByType, newDigitalType]
   );
-
-  useEffect(() => {
-    setRenameTypeName(activeTypeConfig?.label ?? '');
-  }, [activeTypeConfig]);
-
-  useEffect(() => {
-    setRenameSubName(newSubcategory);
-  }, [newSubcategory]);
 
   const isOwnerLink = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -790,22 +878,6 @@ export default function App() {
       // ignore
     }
   }, [lang, isRtl]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(DIGITAL_TYPES_KEY, JSON.stringify(digitalTypes));
-    } catch {
-      // ignore
-    }
-  }, [digitalTypes]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(SUBCATEGORIES_KEY, JSON.stringify(subcategoriesByType));
-    } catch {
-      // ignore
-    }
-  }, [subcategoriesByType]);
 
   useEffect(() => {
     try {
@@ -904,7 +976,6 @@ export default function App() {
     mockupUrls.forEach((url) => {
       if (url.startsWith('blob:')) URL.revokeObjectURL(url);
     });
-    setMockupFiles(files);
     setMockupUrls(files.map((f) => URL.createObjectURL(f)));
   };
 
@@ -923,129 +994,6 @@ export default function App() {
     }
     setUploadedFile(null);
     setUploadedFileUrl(null);
-  };
-
-  const handleAddDigitalType = () => {
-    const trimmed = newTypeName.trim();
-    if (!trimmed) return;
-    const exists = digitalTypes.some(
-      (d) =>
-        d.id.toLowerCase() === trimmed.toLowerCase() ||
-        d.label.toLowerCase() === trimmed.toLowerCase()
-    );
-    if (!exists) {
-      const created: DigitalTypeOption = {
-        id: trimmed,
-        label: trimmed,
-        color: 'bg-[#F6C33B]',
-        image: '/cat-wall-art.jpeg',
-        hasSubcategory: newTypeHasSub,
-        measureMode: newTypeMeasure,
-      };
-      setDigitalTypes((prev) => [...prev, created]);
-      setSubcategoriesByType((prev) => ({
-        ...prev,
-        [trimmed]: prev[trimmed] ?? [],
-      }));
-    }
-    setNewDigitalType(trimmed);
-    setNewSubcategory('');
-    setNewTypeName('');
-  };
-
-  const handleRenameDigitalType = () => {
-    const trimmed = renameTypeName.trim();
-    if (!trimmed || !activeTypeConfig) return;
-    const oldId = activeTypeConfig.id;
-
-    setDigitalTypes((prev) =>
-      prev.map((d) => (d.id === oldId ? { ...d, id: trimmed, label: trimmed } : d))
-    );
-
-    setSubcategoriesByType((prev) => {
-      const next = { ...prev };
-      const subs = next[oldId] ?? [];
-      delete next[oldId];
-      next[trimmed] = [...new Set([...(next[trimmed] ?? []), ...subs])];
-      return next;
-    });
-
-    setDesigns((prev) =>
-      prev.map((item) => (item.category === oldId ? { ...item, category: trimmed } : item))
-    );
-
-    setNewDigitalType(trimmed);
-  };
-
-  const handleRemoveDigitalType = () => {
-    if (digitalTypes.length <= 1 || !activeTypeConfig) return;
-    const targetId = activeTypeConfig.id;
-    const remaining = digitalTypes.filter((d) => d.id !== targetId);
-    setDigitalTypes(remaining);
-
-    setSubcategoriesByType((prev) => {
-      const next = { ...prev };
-      delete next[targetId];
-      return next;
-    });
-
-    const fallback = remaining[0];
-    setNewDigitalType(fallback.id);
-    setNewSubcategory((subcategoriesByType[fallback.id] ?? [])[0] ?? '');
-  };
-
-  const handleAddSubcategory = () => {
-    const trimmed = newSubName.trim();
-    if (!trimmed || !activeTypeConfig) return;
-    setSubcategoriesByType((prev) => {
-      const current = prev[activeTypeConfig.id] ?? [];
-      if (current.includes(trimmed)) return prev;
-      return {
-        ...prev,
-        [activeTypeConfig.id]: [...current, trimmed],
-      };
-    });
-    setNewSubcategory(trimmed);
-    setNewSubName('');
-  };
-
-  const handleRenameSubcategory = () => {
-    const trimmed = renameSubName.trim();
-    if (!trimmed || !newSubcategory || !activeTypeConfig) return;
-    const oldSub = newSubcategory;
-
-    setSubcategoriesByType((prev) => {
-      const current = prev[activeTypeConfig.id] ?? [];
-      const updated = current.map((s) => (s === oldSub ? trimmed : s));
-      return {
-        ...prev,
-        [activeTypeConfig.id]: [...new Set(updated)],
-      };
-    });
-
-    setDesigns((prev) =>
-      prev.map((item) =>
-        item.category === activeTypeConfig.id && item.subcategory === oldSub
-          ? { ...item, subcategory: trimmed, niche: trimmed }
-          : item
-      )
-    );
-
-    setNewSubcategory(trimmed);
-  };
-
-  const handleRemoveSubcategory = () => {
-    if (!newSubcategory || !activeTypeConfig) return;
-    const targetSub = newSubcategory;
-    const current = subcategoriesByType[activeTypeConfig.id] ?? [];
-    const remaining = current.filter((s) => s !== targetSub);
-
-    setSubcategoriesByType((prev) => ({
-      ...prev,
-      [activeTypeConfig.id]: remaining,
-    }));
-
-    setNewSubcategory(remaining[0] ?? '');
   };
 
   const handleCreateProduct = async (e: FormEvent<HTMLFormElement>) => {
@@ -1111,7 +1059,6 @@ export default function App() {
     setNewTitle('');
     setNewDescription('');
     setNewTags('');
-    setMockupFiles([]);
     setMockupUrls([]);
     handleRemoveUploadedFile();
     setMeasureWidth('');
@@ -1133,7 +1080,10 @@ export default function App() {
         view={view}
         onNavigate={handleNavigate}
         cart={cart}
-        onOpenCart={() => setCartOpen(true)}
+        onOpenCart={() => {
+          setCheckoutError('');
+          setCartOpen(true);
+        }}
         isOwner={ownerUnlocked}
         ownerUnlocked={ownerUnlocked}
         onLockOwner={handleLockOwner}
@@ -1368,6 +1318,8 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => {
+                              setCheckoutNotice('');
+                              setCheckoutError('');
                               setCart((prev) => {
                                 const existing = prev.find((l) => l.design.id === item.id);
                                 if (existing) {
@@ -1482,6 +1434,14 @@ export default function App() {
                 rows={3}
               />
 
+              <input
+                type="text"
+                value={newTags}
+                onChange={(e) => setNewTags(e.target.value)}
+                placeholder={t.uploadView.tagsPlaceholder}
+                className="w-full rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+              />
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-black">
@@ -1507,6 +1467,25 @@ export default function App() {
                   />
                 </div>
               </div>
+
+              {activeTypeConfig?.measureMode === 'design' && (
+                <div className="grid grid-cols-2 gap-4">
+                  <input
+                    type="text"
+                    value={measureWidth}
+                    onChange={(e) => setMeasureWidth(e.target.value)}
+                    placeholder={t.uploadView.widthPlaceholder}
+                    className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+                  />
+                  <input
+                    type="text"
+                    value={measureHeight}
+                    onChange={(e) => setMeasureHeight(e.target.value)}
+                    placeholder={t.uploadView.heightPlaceholder}
+                    className="rounded-xl border-2 border-[#2D241E] px-4 py-2 text-sm font-bold"
+                  />
+                </div>
+              )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <select
@@ -1682,7 +1661,7 @@ export default function App() {
       {cartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
           <div className="flex h-full w-full max-w-md flex-col justify-between border-s-2 border-[#2D241E] bg-[#FAF5EB] p-6">
-            <div>
+            <div className="overflow-y-auto">
               <div className="flex items-center justify-between border-b-2 border-[#2D241E] pb-3">
                 <h2 className="text-lg font-black">{t.yourCart}</h2>
                 <button
@@ -1694,6 +1673,18 @@ export default function App() {
                   <X className="h-4 w-4" />
                 </button>
               </div>
+
+              {checkoutNotice && (
+                <div className="mt-4 rounded-2xl border-2 border-[#2D241E] bg-[#CE9E6E]/35 p-3 text-xs font-extrabold">
+                  {checkoutNotice}
+                </div>
+              )}
+
+              {checkoutError && (
+                <div className="mt-4 rounded-2xl border-2 border-[#2D241E] bg-white p-3 text-xs font-extrabold text-[#C6613A]">
+                  {checkoutError}
+                </div>
+              )}
 
               <div className="mt-4 space-y-3">
                 {cart.length === 0 ? (
@@ -1755,16 +1746,22 @@ export default function App() {
               </div>
             </div>
 
-            <div className="border-t-2 border-[#2D241E] pt-4">
+            <div className="space-y-4 border-t-2 border-[#2D241E] pt-4">
               <div className="flex items-center justify-between text-base font-black">
                 <span>{t.total}</span>
-                <span>
-                  $
-                  {(
-                    cart.reduce((sum, l) => sum + l.qty * l.design.price_cents, 0) / 100
-                  ).toFixed(2)}
-                </span>
+                <span>${(cartTotalCents / 100).toFixed(2)}</span>
               </div>
+
+              {cartTotalCents > 0 && (
+                <PayPalCheckoutButton
+                  totalCents={cartTotalCents}
+                  currency="USD"
+                  lang={lang}
+                  labels={t.checkout}
+                  onSuccess={handlePayPalSuccess}
+                  onError={handlePayPalError}
+                />
+              )}
             </div>
           </div>
         </div>
