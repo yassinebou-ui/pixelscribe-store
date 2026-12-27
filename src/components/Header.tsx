@@ -51,7 +51,7 @@ export default function Header({
   const totalCents = cart.reduce((s, l) => s + l.qty * l.design.price_cents, 0);
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-[#1C1917] bg-[#F6F1E3]/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b-2 border-[#2D241E] bg-[#FAF5EB]/95 backdrop-blur">
       <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <a
           href="/"
@@ -62,15 +62,15 @@ export default function Header({
           className="flex items-center gap-3 text-left"
         >
           <img
-            src="/nahtas-logo.png"
+            src="/logo.png"
             alt="NAHTAS"
-            className="h-14 w-auto max-w-[140px] rounded-xl border-2 border-[#1C1917] bg-[#FFFDF7] object-contain px-1.5 py-0.5"
+            className="h-14 w-auto max-w-[140px] rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] object-contain px-1.5 py-0.5"
           />
           <div>
-            <p className="text-base font-black leading-none tracking-wide text-[#1C1917]">
+            <p className="text-base font-black leading-none tracking-wide text-[#2D241E]">
               NAHTAS
             </p>
-            <p className="mt-1 text-[10px] font-extrabold uppercase tracking-widest text-[#F0544F]">
+            <p className="mt-1 text-[10px] font-extrabold uppercase tracking-widest text-[#C6613A]">
               {labels.tagline}
             </p>
           </div>
@@ -80,10 +80,10 @@ export default function Header({
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1917] px-4 py-1.5 text-xs font-extrabold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#2D241E] px-4 py-1.5 text-xs font-extrabold transition ${
               view === 'home'
-                ? 'bg-[#F6C33B] text-[#1C1917]'
-                : 'bg-[#FFFDF7] text-[#1C1917] hover:bg-[#89C997]/30'
+                ? 'bg-[#CE9E6E] text-[#2D241E]'
+                : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/25'
             }`}
           >
             <Store className="h-3.5 w-3.5" /> {labels.homeNav}
@@ -94,10 +94,10 @@ export default function Header({
               <button
                 type="button"
                 onClick={() => onNavigate('orders')}
-                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1917] px-3.5 py-1.5 text-xs font-extrabold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#2D241E] px-3.5 py-1.5 text-xs font-extrabold transition ${
                   view === 'orders'
-                    ? 'bg-[#F6C33B] text-[#1C1917]'
-                    : 'bg-[#FFFDF7] text-[#1C1917] hover:bg-[#89C997]/30'
+                    ? 'bg-[#CE9E6E] text-[#2D241E]'
+                    : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/25'
                 }`}
               >
                 <ClipboardList className="h-3.5 w-3.5" /> {labels.orders}
@@ -106,10 +106,10 @@ export default function Header({
               <button
                 type="button"
                 onClick={() => onNavigate('upload')}
-                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1917] px-3.5 py-1.5 text-xs font-extrabold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#2D241E] px-3.5 py-1.5 text-xs font-extrabold transition ${
                   view === 'upload'
-                    ? 'bg-[#9B7EDE] text-white'
-                    : 'bg-[#FFFDF7] text-[#1C1917] hover:bg-[#9B7EDE]/20'
+                    ? 'bg-[#C6613A] text-[#FAF5EB]'
+                    : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#C6613A]/15'
                 }`}
               >
                 <Upload className="h-3.5 w-3.5" /> {labels.upload}
@@ -118,10 +118,10 @@ export default function Header({
               <button
                 type="button"
                 onClick={() => onNavigate('dashboard')}
-                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1917] px-3.5 py-1.5 text-xs font-extrabold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#2D241E] px-3.5 py-1.5 text-xs font-extrabold transition ${
                   view === 'dashboard'
-                    ? 'bg-[#9B7EDE] text-white'
-                    : 'bg-[#FFFDF7] text-[#1C1917] hover:bg-[#9B7EDE]/20'
+                    ? 'bg-[#C6613A] text-[#FAF5EB]'
+                    : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#C6613A]/15'
                 }`}
               >
                 <LayoutDashboard className="h-3.5 w-3.5" /> {labels.dashboard}
@@ -131,7 +131,7 @@ export default function Header({
                 <button
                   type="button"
                   onClick={onLockOwner}
-                  className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#F0544F] px-3 py-1.5 text-xs font-extrabold text-white hover:opacity-90"
+                  className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-[#C6613A] px-3 py-1.5 text-xs font-extrabold text-[#FAF5EB] hover:opacity-90"
                 >
                   <Lock className="h-3.5 w-3.5" /> {labels.lock}
                 </button>
@@ -141,13 +141,13 @@ export default function Header({
         </nav>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#FFFDF7] px-2.5 py-1">
-            <Globe className="h-3.5 w-3.5 text-[#1C1917]" />
+          <div className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-[#FAF5EB] px-2.5 py-1">
+            <Globe className="h-3.5 w-3.5 text-[#2D241E]" />
             <select
               value={lang}
               onChange={(e) => onChangeLang(e.target.value as Lang)}
               aria-label="Language"
-              className="cursor-pointer bg-transparent text-xs font-extrabold text-[#1C1917] outline-none"
+              className="cursor-pointer bg-transparent text-xs font-extrabold text-[#2D241E] outline-none"
             >
               <option value="en">EN</option>
               <option value="ar">AR</option>
@@ -159,11 +159,11 @@ export default function Header({
           <button
             type="button"
             onClick={onOpenCart}
-            className="inline-flex items-center gap-2 rounded-full border-2 border-[#1C1917] bg-[#1C1917] px-4 py-1.5 text-xs font-extrabold text-[#FFFDF7] transition hover:bg-[#F0544F]"
+            className="inline-flex items-center gap-2 rounded-full border-2 border-[#2D241E] bg-[#2D241E] px-4 py-1.5 text-xs font-extrabold text-[#FAF5EB] transition hover:bg-[#C6613A]"
           >
-            <ShoppingBag className="h-4 w-4 text-[#F6C33B]" />
+            <ShoppingBag className="h-4 w-4 text-[#CE9E6E]" />
             <span>{labels.cart}</span>
-            <span className="rounded-full bg-[#F6C33B] px-2 py-0.5 text-[11px] font-black text-[#1C1917]">
+            <span className="rounded-full bg-[#CE9E6E] px-2 py-0.5 text-[11px] font-black text-[#2D241E]">
               {count > 0 ? formatPrice(totalCents) : '$0.00'}
             </span>
           </button>
