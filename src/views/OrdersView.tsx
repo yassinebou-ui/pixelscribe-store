@@ -71,7 +71,7 @@ export default function OrdersView() {
     setSubmittedEmail(normalized);
   };
 
-  const handleDownload = async (item: OrderItem) => {
+  const handleDownload = (item: OrderItem) => {
     const link = document.createElement('a');
     link.href = item.image_url;
     link.download = item.file_name || `${item.title}.png`;

@@ -1,3 +1,6 @@
+export const SITE_DOMAIN = 'www.nahtas.com';
+export const SITE_URL = `https://${SITE_DOMAIN}`;
+
 export interface Design {
   id: string;
   title: string;
@@ -8,6 +11,9 @@ export interface Design {
   tags: string[];
   file_name: string;
   created_at: string;
+  sales_count?: number | null;
+  rating_avg?: number | null;
+  rating_count?: number | null;
 }
 
 export interface Order {

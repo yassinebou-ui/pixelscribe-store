@@ -1,78 +1,174 @@
 import { CartLine } from '@/types';
 import { formatPrice } from '@/lib/format';
+import {
+  ShoppingBag,
+  Store,
+  ClipboardList,
+  Upload,
+  LayoutDashboard,
+  Lock,
+  Globe,
+} from 'lucide-react';
+
+export type AppView = 'home' | 'category' | 'orders' | 'upload' | 'dashboard';
+export type Lang = 'ar' | 'en' | 'fr' | 'de';
 
 interface HeaderProps {
-  view: 'shop' | 'orders' | 'admin';
-  onNavigate: (view: 'shop' | 'orders' | 'admin') => void;
+  view: AppView;
+  onNavigate: (view: AppView) => void;
   cart: CartLine[];
   onOpenCart: () => void;
+  isOwner: boolean;
+  ownerUnlocked: boolean;
+  onLockOwner: () => void;
+  lang: Lang;
+  onChangeLang: (lang: Lang) => void;
+  labels: {
+    homeNav: string;
+    orders: string;
+    upload: string;
+    dashboard: string;
+    lock: string;
+    cart: string;
+    ownerStudio: string;
+    tagline: string;
+  };
 }
 
-export default function Header({ view, onNavigate, cart, onOpenCart }: HeaderProps) {
-  const cartCount = cart.reduce((sum, l) => sum + l.qty, 0);
-  const cartTotal = cart.reduce((sum, l) => sum + l.qty * l.design.price_cents, 0);
-
-  const navBtn = (target: 'shop' | 'orders' | 'admin', label: string) => (
-    <button
-      key={target}
-      onClick={() => onNavigate(target)}
-      className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-        view === target
-          ? 'bg-stone-900 text-white'
-          : 'text-stone-600 hover:bg-stone-200 hover:text-stone-900'
-      }`}
-    >
-      {label}
-    </button>
-  );
+export default function Header({
+  view,
+  onNavigate,
+  cart,
+  onOpenCart,
+  isOwner,
+  ownerUnlocked,
+  onLockOwner,
+  lang,
+  onChangeLang,
+  labels,
+}: HeaderProps) {
+  const count = cart.reduce((s, l) => s + l.qty, 0);
+  const totalCents = cart.reduce((s, l) => s + l.qty * l.design.price_cents, 0);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <button
-          onClick={() => onNavigate('shop')}
-          className="flex items-center gap-2.5 text-left"
+    <header className="sticky top-0 z-40 border-b-2 border-[#1C1917] bg-[#F6F1E3]/95 backdrop-blur">
+      <div className="mx-auto flex min-h-20 max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
+        <a
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('home');
+          }}
+          className="flex items-center gap-3 text-left"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 font-extrabold text-stone-900 shadow-sm">
-            P
-          </span>
-          <span className="leading-tight">
-            <span className="block text-base font-bold text-stone-900">PixelScribe</span>
-            <span className="block text-[11px] font-medium uppercase tracking-widest text-stone-500">
-              PNG Design Store
-            </span>
-          </span>
-        </button>
+          <img
+            src="/nahtas-logo.png"
+            alt="NAHTAS"
+            className="h-14 w-auto max-w-[140px] rounded-xl border-2 border-[#1C1917] bg-[#FFFDF7] object-contain px-1.5 py-0.5"
+          />
+          <div>
+            <p className="text-base font-black leading-none tracking-wide text-[#1C1917]">
+              NAHTAS
+            </p>
+            <p className="mt-1 text-[10px] font-extrabold uppercase tracking-widest text-[#F0544F]">
+              {labels.tagline}
+            </p>
+          </div>
+        </a>
 
-        <nav className="hidden items-center gap-1 md:flex">
-          {navBtn('shop', 'Shop')}
-          {navBtn('orders', 'My Orders')}
-          {navBtn('admin', 'Admin Uploads')}
+        <nav className="flex flex-wrap items-center gap-1 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1917] px-4 py-1.5 text-xs font-extrabold transition ${
+              view === 'home'
+                ? 'bg-[#F6C33B] text-[#1C1917]'
+                : 'bg-[#FFFDF7] text-[#1C1917] hover:bg-[#89C997]/30'
+            }`}
+          >
+            <Store className="h-3.5 w-3.5" /> {labels.homeNav}
+          </button>
+
+          {isOwner && (
+            <>
+              <button
+                type="button"
+                onClick={() => onNavigate('orders')}
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1917] px-3.5 py-1.5 text-xs font-extrabold transition ${
+                  view === 'orders'
+                    ? 'bg-[#F6C33B] text-[#1C1917]'
+                    : 'bg-[#FFFDF7] text-[#1C1917] hover:bg-[#89C997]/30'
+                }`}
+              >
+                <ClipboardList className="h-3.5 w-3.5" /> {labels.orders}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('upload')}
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1917] px-3.5 py-1.5 text-xs font-extrabold transition ${
+                  view === 'upload'
+                    ? 'bg-[#9B7EDE] text-white'
+                    : 'bg-[#FFFDF7] text-[#1C1917] hover:bg-[#9B7EDE]/20'
+                }`}
+              >
+                <Upload className="h-3.5 w-3.5" /> {labels.upload}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('dashboard')}
+                className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1917] px-3.5 py-1.5 text-xs font-extrabold transition ${
+                  view === 'dashboard'
+                    ? 'bg-[#9B7EDE] text-white'
+                    : 'bg-[#FFFDF7] text-[#1C1917] hover:bg-[#9B7EDE]/20'
+                }`}
+              >
+                <LayoutDashboard className="h-3.5 w-3.5" /> {labels.dashboard}
+              </button>
+
+              {ownerUnlocked && (
+                <button
+                  type="button"
+                  onClick={onLockOwner}
+                  className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#F0544F] px-3 py-1.5 text-xs font-extrabold text-white hover:opacity-90"
+                >
+                  <Lock className="h-3.5 w-3.5" /> {labels.lock}
+                </button>
+              )}
+            </>
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
+          <div className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#FFFDF7] px-2.5 py-1">
+            <Globe className="h-3.5 w-3.5 text-[#1C1917]" />
+            <select
+              value={lang}
+              onChange={(e) => onChangeLang(e.target.value as Lang)}
+              aria-label="Language"
+              className="cursor-pointer bg-transparent text-xs font-extrabold text-[#1C1917] outline-none"
+            >
+              <option value="en">EN</option>
+              <option value="ar">AR</option>
+              <option value="fr">FR</option>
+              <option value="de">DE</option>
+            </select>
+          </div>
+
           <button
-            onClick={() => onOpenCart()}
-            className="relative flex items-center gap-2 rounded-full bg-stone-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-stone-700"
+            type="button"
+            onClick={onOpenCart}
+            className="inline-flex items-center gap-2 rounded-full border-2 border-[#1C1917] bg-[#1C1917] px-4 py-1.5 text-xs font-extrabold text-[#FFFDF7] transition hover:bg-[#F0544F]"
           >
-            Cart
-            <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-stone-900">
-              {formatPrice(cartTotal)}
+            <ShoppingBag className="h-4 w-4 text-[#F6C33B]" />
+            <span>{labels.cart}</span>
+            <span className="rounded-full bg-[#F6C33B] px-2 py-0.5 text-[11px] font-black text-[#1C1917]">
+              {count > 0 ? formatPrice(totalCents) : '$0.00'}
             </span>
-            {cartCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-[11px] font-bold text-white">
-                {cartCount}
-              </span>
-            )}
           </button>
         </div>
       </div>
-
-      <nav className="flex items-center gap-1 border-t border-stone-200 px-3 py-1.5 md:hidden">
-        {navBtn('shop', 'Shop')}
-        {navBtn('orders', 'Orders')}
-        {navBtn('admin', 'Admin')}
-      </nav>
     </header>
   );
 }

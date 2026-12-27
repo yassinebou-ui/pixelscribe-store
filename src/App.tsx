@@ -445,7 +445,6 @@ type StoreDesign = Design & {
   mockup_urls?: string[];
   file_size_bytes?: number;
   stock_quantity?: number;
-  hidden?: boolean;
   dimensions?: {
     mode: 'design' | 'paper';
     unit: string;
@@ -473,7 +472,6 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_name: 'demo-1.png',
     file_size_bytes: 4_850_000,
     stock_quantity: 99,
-    hidden: false,
     dimensions: { mode: 'design', unit: 'in', width: '16.6', height: '18.3' },
     disclosure: {
       whoMadeIt: 'I did',
@@ -498,7 +496,6 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_name: 'demo-2.pdf',
     file_size_bytes: 3_120_000,
     stock_quantity: 99,
-    hidden: false,
     dimensions: { mode: 'paper', unit: 'A4' },
     disclosure: {
       whoMadeIt: 'I did',
@@ -522,7 +519,6 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_name: 'demo-4.pdf',
     file_size_bytes: 6_400_000,
     stock_quantity: 99,
-    hidden: false,
     dimensions: { mode: 'paper', unit: 'US Letter' },
     disclosure: {
       whoMadeIt: 'I did',
@@ -547,7 +543,6 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_name: 'demo-5.pdf',
     file_size_bytes: 2_750_000,
     stock_quantity: 99,
-    hidden: false,
     dimensions: { mode: 'paper', unit: 'A4' },
     disclosure: {
       whoMadeIt: 'I did',
@@ -589,10 +584,6 @@ function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return '0 kb';
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} kb`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function formatMoney(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
 }
 
 function normalizeDigitalTypes(raw: DigitalTypeOption[]): DigitalTypeOption[] {
@@ -662,7 +653,7 @@ export default function App() {
 
   const [designs, setDesigns] = useState<StoreDesign[]>(INITIAL_DESIGNS);
   const [orders] = useState<OwnerOrderDetailed[]>(INITIAL_ORDERS);
-  const [reviews] = useState<OwnerReviewItem[]>(INITIAL_REVIEWS);
+  const [reviews, setReviews] = useState<OwnerReviewItem[]>(INITIAL_REVIEWS);
 
   const [view, setView] = useState<AppView>('home');
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>('products');
@@ -712,8 +703,8 @@ export default function App() {
 
   const [measureWidth, setMeasureWidth] = useState('');
   const [measureHeight, setMeasureHeight] = useState('');
-  const [measureUnit, setMeasureUnit] = useState<string>(DESIGN_UNITS[0]);
-  const [paperSize, setPaperSize] = useState<string>(PAPER_SIZES[0]);
+  const [measureUnit, setMeasureUnit] = useState('in');
+  const [paperSize, setPaperSize] = useState('A4');
 
   const [newPrice, setNewPrice] = useState('6.99');
   const [newStockQty, setNewStockQty] = useState('1');
@@ -1090,12 +1081,15 @@ export default function App() {
             mockup_urls: mockupUrls.length ? mockupUrls : [primaryPreview],
             file_size_bytes: uploadedFile.size,
             stock_quantity: Math.max(1, Number(newStockQty) || 1),
-            hidden: false,
             dimensions,
-            disclosure: { whoMadeIt, whatIsIt, howCreated },
+            disclosure: {
+              whoMadeIt,
+              whatIsIt,
+              howCreated,
+            },
             delivery_key: deliveryKey,
           }
-        : (item as StoreDesign)
+        : item
     );
 
     setDesigns(enriched);
@@ -1117,12 +1111,12 @@ export default function App() {
     setView('dashboard');
   };
 
-  const handleAddToCart = (design: Design) => {
+  const addToCart = (design: StoreDesign) => {
     setCart((prev) => {
-      const existing = prev.find((line) => line.design.id === design.id);
+      const existing = prev.find((l) => l.design.id === design.id);
       if (existing) {
-        return prev.map((line) =>
-          line.design.id === design.id ? { ...line, qty: line.qty + 1 } : line
+        return prev.map((l) =>
+          l.design.id === design.id ? { ...l, qty: l.qty + 1 } : l
         );
       }
       return [...prev, { design, qty: 1 }];
@@ -1130,86 +1124,37 @@ export default function App() {
     setCartOpen(true);
   };
 
-  const handleUpdateQty = (id: string, delta: number) => {
+  const updateCartQty = (id: string, delta: number) => {
     setCart((prev) =>
       prev
-        .map((line) => (line.design.id === id ? { ...line, qty: line.qty + delta } : line))
-        .filter((line) => line.qty > 0)
+        .map((l) => (l.design.id === id ? { ...l, qty: l.qty + delta } : l))
+        .filter((l) => l.qty > 0)
     );
   };
 
-  const handleRemoveFromCart = (id: string) => {
-    setCart((prev) => prev.filter((line) => line.design.id !== id));
+  const removeFromCart = (id: string) => {
+    setCart((prev) => prev.filter((l) => l.design.id !== id));
   };
 
-  const cartCount = useMemo(
-    () => cart.reduce((sum, line) => sum + line.qty, 0),
-    [cart]
-  );
-
-  const cartTotalCents = useMemo(
-    () => cart.reduce((sum, line) => sum + line.design.price_cents * line.qty, 0),
-    [cart]
-  );
-
-  const visibleDesigns = useMemo(
-    () => enrichedDesigns.filter((item) => !item.hidden),
-    [enrichedDesigns]
-  );
-
-  const filteredDesigns = useMemo(() => {
-    return visibleDesigns.filter((item) => {
-      if (selectedCategory && item.category !== selectedCategory) return false;
-      if (activeTab === 'bestsellers' && !item.bestseller) return false;
-      if (activeTab === 'bundles' && !item.isBundle) return false;
-      if (activeQuery) {
-        const q = activeQuery.toLowerCase();
-        const hay = `${item.title} ${item.description} ${item.category} ${item.subcategory ?? ''} ${item.tags.join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [visibleDesigns, selectedCategory, activeTab, activeQuery]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredDesigns.length / ITEMS_PER_PAGE));
-  const paginatedDesigns = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredDesigns.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredDesigns, currentPage]);
-
-  const totalPaidSalesCents = useMemo(
-    () => orders.filter((o) => o.status === 'paid').reduce((sum, o) => sum + o.total_cents, 0),
-    [orders]
-  );
-
-  const totalUnitsSold = useMemo(
-    () => orders.filter((o) => o.status === 'paid').reduce((sum, o) => sum + o.quantity, 0),
-    [orders]
-  );
-
-  const avgRating = useMemo(() => {
-    if (!reviews.length) return '0.0';
-    const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
-    return avg.toFixed(1);
-  }, [reviews]);
-
-  const startEditMedia = (item: StoreDesign) => {
+  const startEditDesign = (item: StoreDesign) => {
     setEditingId(item.id);
     setEditPreviewUrl(item.preview_url || item.image_url);
     setEditFileName(item.file_name);
     setEditDeliveryKey(item.delivery_key || '');
   };
 
-  const saveEditMedia = (id: string) => {
-    setDesigns((prev) =>
-      prev.map((item) =>
+  const saveEditDesign = async (id: string) => {
+    const next = await ownerService.updateDesignMedia(designs, id, {
+      preview_url: editPreviewUrl.trim() || undefined,
+      file_name: editFileName.trim() || undefined,
+    });
+    setDesigns(
+      next.map((item) =>
         item.id === id
           ? {
               ...item,
-              preview_url: editPreviewUrl || item.preview_url,
-              image_url: editPreviewUrl || item.image_url,
-              file_name: editFileName || item.file_name,
-              delivery_key: editDeliveryKey || item.delivery_key,
+              preview_url: editPreviewUrl.trim() || item.preview_url,
+              delivery_key: editDeliveryKey.trim() || item.delivery_key,
             }
           : item
       )
@@ -1218,58 +1163,110 @@ export default function App() {
     setOwnerNotice(t.ownerNotices.mediaUpdated);
   };
 
-  const toggleHideProduct = (id: string) => {
-    setDesigns((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, hidden: !item.hidden } : item))
-    );
-  };
-
-  const deleteProduct = (id: string) => {
-    setDesigns((prev) => prev.filter((item) => item.id !== id));
+  const handleDeleteDesign = async (id: string) => {
+    const next = await ownerService.deleteDesign(designs, id);
+    setDesigns(next);
     setOwnerNotice(t.ownerNotices.productDeleted);
   };
 
+  const handleToggleReview = async (reviewId: string) => {
+    const next = await ownerService.toggleReviewVisibility(reviews, reviewId);
+    setReviews(next);
+  };
+
+  const visibleDesigns = useMemo(() => {
+    let list = enrichedDesigns;
+    if (activeQuery) {
+      const q = activeQuery.toLowerCase();
+      list = list.filter(
+        (d) =>
+          d.title.toLowerCase().includes(q) ||
+          d.description.toLowerCase().includes(q) ||
+          d.category.toLowerCase().includes(q) ||
+          (d.subcategory ?? '').toLowerCase().includes(q) ||
+          d.tags.some((tag) => tag.toLowerCase().includes(q))
+      );
+    } else if (selectedCategory) {
+      list = list.filter((d) => d.category === selectedCategory);
+    }
+
+    if (activeTab === 'bestsellers') {
+      list = list.filter((d) => d.bestseller);
+    } else if (activeTab === 'bundles') {
+      list = list.filter((d) => d.isBundle);
+    }
+
+    return list;
+  }, [enrichedDesigns, activeQuery, selectedCategory, activeTab]);
+
+  const totalPages = Math.max(1, Math.ceil(visibleDesigns.length / ITEMS_PER_PAGE));
+  const pagedDesigns = visibleDesigns.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  const paidOrders = orders.filter((o) => o.status === 'paid');
+  const totalSalesCents = paidOrders.reduce((s, o) => s + o.total_cents, 0);
+  const totalUnitsSold = paidOrders.reduce((s, o) => s + o.quantity, 0);
+  const visibleReviews = reviews.filter((r) => !r.hidden);
+  const avgRating =
+    visibleReviews.length > 0
+      ? (
+          visibleReviews.reduce((s, r) => s + r.rating, 0) / visibleReviews.length
+        ).toFixed(1)
+      : '5.0';
+
+  const cartTotalCents = cart.reduce((s, l) => s + l.qty * l.design.price_cents, 0);
+
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
-      <div className="bg-amber-400 px-4 py-2 text-center text-xs font-bold tracking-wide text-stone-950">
+    <div className="min-h-screen bg-[#F6F1E3] text-[#1C1917]">
+      <div className="border-b-2 border-[#1C1917] bg-[#F6C33B] px-4 py-2 text-center text-xs font-extrabold tracking-wide text-[#1C1917]">
         {t.banner}
       </div>
 
       <Header
         view={view}
-        lang={lang}
-        onLangChange={setLang}
         onNavigate={handleNavigate}
-        cartCount={cartCount}
+        cart={cart}
         onOpenCart={() => setCartOpen(true)}
+        isOwner={ownerUnlocked}
         ownerUnlocked={ownerUnlocked}
         onLockOwner={handleLockOwner}
+        lang={lang}
+        onChangeLang={setLang}
         labels={{
-          home: t.homeNav,
+          homeNav: t.homeNav,
           orders: t.orders,
           upload: t.upload,
           dashboard: t.dashboard,
           lock: t.lock,
           cart: t.cart,
+          ownerStudio: t.ownerStudio,
+          tagline: t.tagline,
         }}
       />
 
-      {showOwnerLogin ? (
-        <main className="mx-auto max-w-md px-4 py-16">
-          <form
-            onSubmit={handleUnlockOwner}
-            className="rounded-2xl border border-stone-200 bg-white p-8 shadow-sm"
-          >
-            <h1 className="text-2xl font-black text-stone-900">{t.ownerLogin.title}</h1>
-            <p className="mt-2 text-sm text-stone-600">{t.ownerLogin.subtitle}</p>
-            <div className="mt-6 space-y-4">
+      {ownerNotice && (
+        <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6">
+          <div className="rounded-2xl border-2 border-[#1C1917] bg-[#89C997] px-4 py-2.5 text-sm font-extrabold text-[#1C1917]">
+            {ownerNotice}
+          </div>
+        </div>
+      )}
+
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        {showOwnerLogin ? (
+          <section className="mx-auto max-w-md rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-8 shadow-[6px_6px_0_#1C1917]">
+            <h1 className="text-2xl font-black">{t.ownerLogin.title}</h1>
+            <p className="mt-1 text-sm text-[#57534E]">{t.ownerLogin.subtitle}</p>
+            <form onSubmit={handleUnlockOwner} className="mt-6 space-y-4">
               <input
                 type="email"
                 value={ownerEmail}
                 onChange={(e) => setOwnerEmail(e.target.value)}
                 placeholder={t.ownerLogin.emailPlaceholder}
                 required
-                className="w-full rounded-xl border border-stone-300 px-4 py-3 text-sm"
+                className="w-full rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] px-4 py-3 text-sm font-bold outline-none"
               />
               <input
                 type="password"
@@ -1277,588 +1274,287 @@ export default function App() {
                 onChange={(e) => setPasswordInput(e.target.value)}
                 placeholder={t.ownerLogin.passwordPlaceholder}
                 required
-                className="w-full rounded-xl border border-stone-300 px-4 py-3 text-sm"
+                className="w-full rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] px-4 py-3 text-sm font-bold outline-none"
               />
               {passwordError && (
-                <p className="text-sm font-medium text-red-600">{passwordError}</p>
+                <p className="text-xs font-extrabold text-[#F0544F]">{passwordError}</p>
               )}
               <button
                 type="submit"
                 disabled={isLoggingIn}
-                className="w-full rounded-xl bg-stone-900 px-4 py-3 text-sm font-bold text-white hover:bg-stone-800 disabled:opacity-60"
+                className="w-full rounded-2xl border-2 border-[#1C1917] bg-[#F6C33B] py-3 text-sm font-black text-[#1C1917] hover:bg-[#F0544F] hover:text-white"
               >
                 {isLoggingIn ? t.ownerLogin.submitting : t.ownerLogin.submit}
               </button>
-            </div>
-          </form>
-        </main>
-      ) : (
-        <main className="mx-auto max-w-6xl px-4 py-10">
-          {ownerNotice && (
-            <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
-              {ownerNotice}
-            </div>
-          )}
+            </form>
+          </section>
+        ) : view === 'home' ? (
+          <div className="space-y-10">
+            <section className="rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-6 shadow-[6px_6px_0_#1C1917] sm:p-10">
+              <span className="inline-block rounded-full border-2 border-[#1C1917] bg-[#F6C33B] px-3 py-1 text-xs font-black">
+                {t.aboutBadge}
+              </span>
+              <h1 className="mt-4 text-3xl font-black sm:text-5xl">{t.heroTitle}</h1>
+              <p className="mt-3 max-w-2xl text-sm font-medium text-[#57534E] sm:text-base">
+                {t.aboutText}
+              </p>
 
-          {view === 'home' && (
-            <>
-              <section className="rounded-3xl border border-stone-200 bg-white p-8 shadow-sm md:p-12">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-700">
-                  <span className="rounded-full bg-amber-100 px-3 py-1">{t.aboutBadge}</span>
-                  <span className="rounded-full bg-stone-100 px-3 py-1 text-stone-700">
-                    {t.tagline}
-                  </span>
+              <form onSubmit={handleSearchSubmit} className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-[#57534E] ltr:left-4 rtl:right-4" />
+                  <input
+                    type="text"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder={t.searchPlaceholder}
+                    className="w-full rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] py-3 text-sm font-bold outline-none ltr:pl-11 ltr:pr-4 rtl:pr-11 rtl:pl-4"
+                  />
                 </div>
-                <h1 className="mt-4 text-3xl font-black tracking-tight text-stone-950 md:text-5xl">
-                  {t.heroTitle}
-                </h1>
-                <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-600">
-                  {t.aboutText}
-                </p>
-
-                <form
-                  onSubmit={handleSearchSubmit}
-                  className="mt-6 flex flex-col gap-3 sm:flex-row"
+                <button
+                  type="submit"
+                  className="rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] px-6 py-3 text-sm font-black text-[#FFFDF7] hover:bg-[#F0544F]"
                 >
-                  <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-stone-400" />
-                    <input
-                      type="text"
-                      value={searchInput}
-                      onChange={(e) => setSearchInput(e.target.value)}
-                      placeholder={t.searchPlaceholder}
-                      className="w-full rounded-xl border border-stone-300 py-3 pr-4 pl-11 text-sm focus:border-stone-900 focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-stone-900 px-6 py-3 text-sm font-bold text-white hover:bg-stone-800"
-                  >
-                    {t.searchBtn}
-                  </button>
-                </form>
-              </section>
+                  {t.searchBtn}
+                </button>
+              </form>
+            </section>
 
-              <section className="mt-12">
-                <h2 className="text-2xl font-black text-stone-900">{t.browseTitle}</h2>
-                <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                  {digitalTypes.map((type) => {
-                    const meta = t.categories[type.id];
-                    return (
-                      <button
-                        key={type.id}
-                        type="button"
-                        onClick={() => openCategory(type.id)}
-                        className="group overflow-hidden rounded-2xl border border-stone-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                      >
-                        <div className={`h-40 w-full overflow-hidden ${type.color}`}>
-                          <img
-                            src={type.image}
-                            alt={meta?.label ?? type.label}
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                          />
-                        </div>
-                        <div className="p-4">
-                          <h3 className="text-lg font-extrabold text-stone-900">
-                            {meta?.label ?? type.label}
-                          </h3>
-                          <p className="mt-1 text-xs text-stone-600">
-                            {meta?.subtitle ?? ''}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              <section className="mt-12">
-                <div className="flex items-center gap-2">
-                  <Flame className="h-5 w-5 text-amber-500" />
-                  <h2 className="text-2xl font-black text-stone-900">{t.bestsellers}</h2>
-                </div>
-                <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                  {visibleDesigns.slice(0, 4).map((item) => (
-                    <article
-                      key={item.id}
-                      className="flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm"
+            <section>
+              <h2 className="mb-4 text-2xl font-black">{t.browseTitle}</h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {digitalTypes.map((cat) => {
+                  const meta = t.categories[cat.id] ?? {
+                    label: cat.label,
+                    subtitle: cat.label,
+                  };
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => openCategory(cat.id)}
+                      className="group overflow-hidden rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] text-left shadow-[4px_4px_0_#1C1917] transition hover:-translate-y-1"
                     >
+                      <div className={`h-36 w-full overflow-hidden ${cat.color}`}>
+                        <img
+                          src={cat.image}
+                          alt={meta.label}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="p-4">
+                        <p className="text-lg font-black">{meta.label}</p>
+                        <p className="mt-1 text-xs font-medium text-[#57534E]">
+                          {meta.subtitle}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        ) : view === 'category' ? (
+          <section className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <button
+                type="button"
+                onClick={() => handleNavigate('home')}
+                className="inline-flex items-center gap-2 rounded-full border-2 border-[#1C1917] bg-[#FFFDF7] px-4 py-2 text-xs font-black"
+              >
+                <ArrowLeft className="h-4 w-4" /> {t.backHome}
+              </button>
+
+              <div className="flex flex-wrap gap-2">
+                {(['all', 'bestsellers', 'bundles'] as CategoryTab[]).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab);
+                      setCurrentPage(1);
+                    }}
+                    className={`rounded-full border-2 border-[#1C1917] px-4 py-1.5 text-xs font-black ${
+                      activeTab === tab ? 'bg-[#F6C33B]' : 'bg-[#FFFDF7]'
+                    }`}
+                  >
+                    {tab === 'all'
+                      ? t.allTab
+                      : tab === 'bestsellers'
+                      ? t.bestsellers
+                      : t.bundlesSection}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {pagedDesigns.length === 0 ? (
+              <div className="rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-12 text-center font-bold">
+                {t.noProducts}
+              </div>
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {pagedDesigns.map((item) => (
+                  <article
+                    key={item.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] shadow-[4px_4px_0_#1C1917]"
+                  >
+                    <div>
                       <img
                         src={item.preview_url || item.image_url}
                         alt={item.title}
-                        className="h-48 w-full object-cover"
+                        className="h-48 w-full border-b-2 border-[#1C1917] object-cover"
                       />
-                      <div className="flex flex-1 flex-col p-4">
-                        <span className="text-xs font-bold uppercase text-amber-700">
-                          {item.category}
-                        </span>
-                        <h3 className="mt-1 text-sm font-extrabold text-stone-900">
-                          {item.title}
-                        </h3>
-                        <p className="mt-1 text-xs text-stone-500">
-                          {formatFileSize(item.file_size_bytes)} • {item.file_name}
-                        </p>
-                        <div className="mt-auto flex items-center justify-between pt-4">
-                          <span className="text-base font-black text-stone-950">
-                            {formatMoney(item.price_cents)}
+                      <div className="p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-full bg-[#F6F1E3] px-2.5 py-0.5 text-[10px] font-black uppercase">
+                            {item.category}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => handleAddToCart(item)}
-                            className="rounded-lg bg-stone-900 px-3 py-2 text-xs font-bold text-white hover:bg-stone-800"
-                          >
-                            {t.addToCart}
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            </>
-          )}
-
-          {view === 'category' && (
-            <section>
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate('home')}
-                    className="inline-flex items-center gap-2 text-sm font-bold text-stone-700 hover:text-stone-950"
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                    {t.backHome}
-                  </button>
-                  <h1 className="mt-2 text-3xl font-black text-stone-950">
-                    {activeQuery ? `"${activeQuery}"` : selectedCategory ?? t.allTab}
-                  </h1>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {(['all', 'bestsellers', 'bundles'] as CategoryTab[]).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => {
-                        setActiveTab(tab);
-                        setCurrentPage(1);
-                      }}
-                      className={`rounded-xl px-4 py-2 text-xs font-bold ${
-                        activeTab === tab
-                          ? 'bg-stone-900 text-white'
-                          : 'border border-stone-300 bg-white text-stone-700'
-                      }`}
-                    >
-                      {tab === 'all'
-                        ? t.allTab
-                        : tab === 'bestsellers'
-                        ? t.bestsellers
-                        : t.bundlesSection}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {paginatedDesigns.length === 0 ? (
-                <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-12 text-center text-sm text-stone-600">
-                  {t.noProducts}
-                </div>
-              ) : (
-                <>
-                  <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                    {paginatedDesigns.map((item) => (
-                      <article
-                        key={item.id}
-                        className="flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm"
-                      >
-                        <img
-                          src={item.preview_url || item.image_url}
-                          alt={item.title}
-                          className="h-48 w-full object-cover"
-                        />
-                        <div className="flex flex-1 flex-col p-4">
-                          <h3 className="text-sm font-extrabold text-stone-900">
-                            {item.title}
-                          </h3>
-                          <p className="mt-1 text-xs text-stone-500">
-                            {item.category} {item.subcategory ? `• ${item.subcategory}` : ''}
-                          </p>
-                          <div className="mt-auto flex items-center justify-between pt-4">
-                            <span className="text-base font-black text-stone-950">
-                              {formatMoney(item.price_cents)}
+                          {item.bestseller && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#F0544F] px-2 py-0.5 text-[10px] font-black text-white">
+                              <Flame className="h-3 w-3" /> {t.bestsellers}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => handleAddToCart(item)}
-                              className="rounded-lg bg-stone-900 px-3 py-2 text-xs font-bold text-white hover:bg-stone-800"
-                            >
-                              {t.addToCart}
-                            </button>
-                          </div>
+                          )}
                         </div>
-                      </article>
-                    ))}
-                  </div>
-
-                  <div className="mt-8 flex items-center justify-center gap-4">
-                    <button
-                      type="button"
-                      disabled={currentPage <= 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-bold disabled:opacity-40"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      {t.prevPage}
-                    </button>
-                    <span className="text-sm font-bold text-stone-700">
-                      {currentPage} / {totalPages}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={currentPage >= totalPages}
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-bold disabled:opacity-40"
-                    >
-                      {t.nextPage}
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                </>
-              )}
-            </section>
-          )}
-
-          {view === 'dashboard' && ownerUnlocked && (
-            <section className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-3xl font-black text-stone-950">
-                  {t.ownerStudio} — {t.dashboardView.title}
-                </h1>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setDashboardTab('products')}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${
-                      dashboardTab === 'products'
-                        ? 'bg-stone-900 text-white'
-                        : 'border border-stone-300 bg-white text-stone-800'
-                    }`}
-                  >
-                    <LayoutGrid className="h-4 w-4" />
-                    {t.dashboardView.productsTab}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDashboardTab('reviews')}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${
-                      dashboardTab === 'reviews'
-                        ? 'bg-stone-900 text-white'
-                        : 'border border-stone-300 bg-white text-stone-800'
-                    }`}
-                  >
-                    <Star className="h-4 w-4" />
-                    {t.dashboardView.reviewsTab}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate('orders')}
-                    className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-bold text-stone-800"
-                  >
-                    <PackageCheck className="h-4 w-4" />
-                    {t.dashboardView.ordersPageBtn}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate('upload')}
-                    className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-stone-950"
-                  >
-                    <Upload className="h-4 w-4" />
-                    {t.upload}
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl border border-stone-200 bg-white p-5">
-                  <p className="text-xs font-bold text-stone-500">
-                    {t.dashboardView.totalPaidSales}
-                  </p>
-                  <p className="mt-2 text-2xl font-black text-stone-950">
-                    {formatMoney(totalPaidSalesCents)}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-stone-200 bg-white p-5">
-                  <p className="text-xs font-bold text-stone-500">
-                    {t.dashboardView.activeProducts}
-                  </p>
-                  <p className="mt-2 text-2xl font-black text-stone-950">
-                    {visibleDesigns.length}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-stone-200 bg-white p-5">
-                  <p className="text-xs font-bold text-stone-500">
-                    {t.dashboardView.avgRating}
-                  </p>
-                  <p className="mt-2 text-2xl font-black text-stone-950">{avgRating}</p>
-                </div>
-              </div>
-
-              {dashboardTab === 'products' ? (
-                <div className="space-y-4">
-                  {designs.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
-                    >
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-4">
-                          <img
-                            src={item.preview_url || item.image_url}
-                            alt={item.title}
-                            className="h-16 w-16 rounded-xl object-cover"
-                          />
-                          <div>
-                            <h3 className="font-extrabold text-stone-900">{item.title}</h3>
-                            <p className="text-xs text-stone-500">
-                              {item.category} • {formatMoney(item.price_cents)} • {item.file_name}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => startEditMedia(item)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-bold"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            {t.dashboardView.changeMedia}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleHideProduct(item.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-bold"
-                          >
-                            {item.hidden ? (
-                              <>
-                                <Eye className="h-3.5 w-3.5" />
-                                {t.dashboardView.showBtn}
-                              </>
-                            ) : (
-                              <>
-                                <EyeOff className="h-3.5 w-3.5" />
-                                {t.dashboardView.hideBtn}
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => deleteProduct(item.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            {t.dashboardView.deleteBtn}
-                          </button>
-                        </div>
+                        <h3 className="mt-2 text-base font-black">{item.title}</h3>
+                        <p className="mt-1 line-clamp-2 text-xs text-[#57534E]">
+                          {item.description}
+                        </p>
                       </div>
-
-                      {editingId === item.id && (
-                        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-stone-100 pt-4 sm:grid-cols-3">
-                          <input
-                            type="text"
-                            value={editPreviewUrl}
-                            onChange={(e) => setEditPreviewUrl(e.target.value)}
-                            placeholder="Preview URL"
-                            className="rounded-lg border border-stone-300 px-3 py-2 text-xs"
-                          />
-                          <input
-                            type="text"
-                            value={editFileName}
-                            onChange={(e) => setEditFileName(e.target.value)}
-                            placeholder="File name"
-                            className="rounded-lg border border-stone-300 px-3 py-2 text-xs"
-                          />
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={editDeliveryKey}
-                              onChange={(e) => setEditDeliveryKey(e.target.value)}
-                              placeholder="Delivery key"
-                              className="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-xs"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => saveEditMedia(item.id)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white"
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                              {t.dashboardView.saveBtn}
-                            </button>
-                          </div>
-                        </div>
-                      )}
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {reviews.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className="rounded-2xl border border-stone-200 bg-white p-4"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-stone-900">{rev.author_name}</span>
-                        <span className="text-xs font-bold text-amber-600">
-                          {rev.rating} / 5
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm text-stone-600">{rev.comment}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
 
-          {view === 'upload' && ownerUnlocked && (
-            <form
-              onSubmit={handleCreateProduct}
-              className="space-y-6 rounded-3xl border border-stone-200 bg-white p-8 shadow-sm"
-            >
-              <h1 className="text-2xl font-black text-stone-950">{t.uploadView.title}</h1>
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-bold text-stone-700">
-                    {t.uploadView.mockupLabel}
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleMockupFilesChange}
-                    className="mt-2 block w-full text-xs"
-                  />
-                  {mockupFiles.length > 0 && (
-                    <p className="mt-1 text-xs text-stone-500">
-                      {mockupFiles.map((f) => f.name).join(', ')}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-stone-700">
-                    {t.uploadView.fileLabel}
-                  </label>
-                  <div className="mt-2 flex items-center gap-2">
-                    <input
-                      type="file"
-                      onChange={handleProductFileChange}
-                      className="block w-full text-xs"
-                      required
-                    />
-                    {uploadedFile && (
+                    <div className="flex items-center justify-between border-t-2 border-[#1C1917] p-4">
+                      <span className="text-base font-black">
+                        ${(item.price_cents / 100).toFixed(2)}
+                      </span>
                       <button
                         type="button"
-                        onClick={handleRemoveUploadedFile}
-                        className="rounded-lg border border-stone-300 p-1.5"
+                        onClick={() => addToCart(item)}
+                        className="rounded-full border-2 border-[#1C1917] bg-[#F6C33B] px-4 py-1.5 text-xs font-black hover:bg-[#1C1917] hover:text-[#FFFDF7]"
                       >
-                        <X className="h-4 w-4" />
+                        {t.addToCart}
                       </button>
-                    )}
-                  </div>
-                </div>
+                    </div>
+                  </article>
+                ))}
               </div>
+            )}
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#FFFDF7] px-4 py-2 text-xs font-black disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" /> {t.prevPage}
+                </button>
+                <span className="text-xs font-black">
+                  {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 rounded-full border-2 border-[#1C1917] bg-[#FFFDF7] px-4 py-2 text-xs font-black disabled:opacity-40"
+                >
+                  {t.nextPage} <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </section>
+        ) : view === 'upload' && ownerUnlocked ? (
+          <section className="rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-6 shadow-[6px_6px_0_#1C1917] sm:p-8">
+            <h1 className="flex items-center gap-2 text-2xl font-black">
+              <Upload className="h-6 w-6" /> {t.uploadView.title}
+            </h1>
+
+            <form onSubmit={handleCreateProduct} className="mt-6 space-y-6">
+              <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-stone-700">
-                      {t.uploadView.digitalTypeLabel}
-                    </label>
+                  <label className="mb-1.5 block text-xs font-black uppercase">
+                    {t.uploadView.digitalTypeLabel}
+                  </label>
+                  <div className="flex gap-2">
+                    <select
+                      value={newDigitalType}
+                      onChange={(e) => {
+                        const nextType = e.target.value;
+                        setNewDigitalType(nextType);
+                        setNewSubcategory((subcategoriesByType[nextType] ?? [])[0] ?? '');
+                      }}
+                      className="flex-1 rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] px-4 py-2.5 text-sm font-bold"
+                    >
+                      {digitalTypes.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       type="button"
                       onClick={() => setTypeManagerOpen((v) => !v)}
-                      className="text-xs font-bold text-amber-700"
+                      className="rounded-2xl border-2 border-[#1C1917] bg-[#F6C33B] px-3 text-xs font-black"
                     >
-                      Manage
+                      <LayoutGrid className="h-4 w-4" />
                     </button>
                   </div>
-                  <select
-                    value={newDigitalType}
-                    onChange={(e) => {
-                      const nextType = e.target.value;
-                      setNewDigitalType(nextType);
-                      setNewSubcategory((subcategoriesByType[nextType] ?? [])[0] ?? '');
-                    }}
-                    className="mt-2 w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
-                  >
-                    {digitalTypes.map((dt) => (
-                      <option key={dt.id} value={dt.id}>
-                        {dt.label}
-                      </option>
-                    ))}
-                  </select>
 
                   {typeManagerOpen && (
-                    <div className="mt-3 space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3">
+                    <div className="mt-3 space-y-2 rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] p-3">
                       <div className="flex gap-2">
                         <input
                           type="text"
                           value={newTypeName}
                           onChange={(e) => setNewTypeName(e.target.value)}
                           placeholder={t.uploadView.addPlaceholder}
-                          className="flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                          className="flex-1 rounded-xl border border-[#1C1917] bg-white px-3 py-1.5 text-xs font-bold"
                         />
-                        <button
-                          type="button"
-                          onClick={handleAddDigitalType}
-                          className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-bold text-white"
-                        >
-                          {t.uploadView.addBtn}
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-3 text-xs">
-                        <label className="flex items-center gap-1">
-                          <input
-                            type="checkbox"
-                            checked={newTypeHasSub}
-                            onChange={(e) => setNewTypeHasSub(e.target.checked)}
-                          />
-                          {t.uploadView.hasSubcategoryLabel}
-                        </label>
                         <select
                           value={newTypeMeasure}
                           onChange={(e) =>
                             setNewTypeMeasure(e.target.value as 'design' | 'paper')
                           }
-                          className="rounded border border-stone-300 bg-white px-2 py-1"
+                          className="rounded-xl border border-[#1C1917] bg-white px-2 py-1.5 text-xs font-bold"
                         >
-                          <option value="design">design</option>
-                          <option value="paper">paper</option>
+                          <option value="design">Design</option>
+                          <option value="paper">Paper</option>
                         </select>
+                        <button
+                          type="button"
+                          onClick={handleAddDigitalType}
+                          className="rounded-xl border border-[#1C1917] bg-[#89C997] px-3 py-1.5 text-xs font-black"
+                        >
+                          {t.uploadView.addBtn}
+                        </button>
                       </div>
+                      <label className="flex items-center gap-2 text-xs font-bold">
+                        <input
+                          type="checkbox"
+                          checked={newTypeHasSub}
+                          onChange={(e) => setNewTypeHasSub(e.target.checked)}
+                        />
+                        {t.uploadView.hasSubcategoryLabel}
+                      </label>
                       <div className="flex gap-2">
                         <input
                           type="text"
                           value={renameTypeName}
                           onChange={(e) => setRenameTypeName(e.target.value)}
                           placeholder={t.uploadView.renamePlaceholder}
-                          className="flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                          className="flex-1 rounded-xl border border-[#1C1917] bg-white px-3 py-1.5 text-xs font-bold"
                         />
                         <button
                           type="button"
                           onClick={handleRenameDigitalType}
-                          className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold"
+                          className="rounded-xl border border-[#1C1917] bg-[#F6C33B] px-3 py-1.5 text-xs font-black"
                         >
                           {t.uploadView.renameBtn}
                         </button>
                         <button
                           type="button"
                           onClick={handleRemoveDigitalType}
-                          className="rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-bold text-white"
+                          className="rounded-xl border border-[#1C1917] bg-[#F0544F] px-3 py-1.5 text-xs font-black text-white"
                         >
                           {t.uploadView.removeBtn}
                         </button>
@@ -1869,44 +1565,45 @@ export default function App() {
 
                 {activeTypeConfig?.hasSubcategory && (
                   <div>
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-stone-700">
-                        {t.uploadView.subcategoryLabel}
-                      </label>
+                    <label className="mb-1.5 block text-xs font-black uppercase">
+                      {t.uploadView.subcategoryLabel}
+                    </label>
+                    <div className="flex gap-2">
+                      <select
+                        value={newSubcategory}
+                        onChange={(e) => setNewSubcategory(e.target.value)}
+                        className="flex-1 rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] px-4 py-2.5 text-sm font-bold"
+                      >
+                        <option value="">{t.uploadView.selectOptionPlaceholder}</option>
+                        {availableSubcategories.map((sub) => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ))}
+                      </select>
                       <button
                         type="button"
                         onClick={() => setSubManagerOpen((v) => !v)}
-                        className="text-xs font-bold text-amber-700"
+                        className="rounded-2xl border-2 border-[#1C1917] bg-[#89C997] px-3 text-xs font-black"
                       >
-                        Manage
+                        <Pencil className="h-4 w-4" />
                       </button>
                     </div>
-                    <select
-                      value={newSubcategory}
-                      onChange={(e) => setNewSubcategory(e.target.value)}
-                      className="mt-2 w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
-                    >
-                      {availableSubcategories.map((sub) => (
-                        <option key={sub} value={sub}>
-                          {sub}
-                        </option>
-                      ))}
-                    </select>
 
                     {subManagerOpen && (
-                      <div className="mt-3 space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3">
+                      <div className="mt-3 space-y-2 rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] p-3">
                         <div className="flex gap-2">
                           <input
                             type="text"
                             value={newSubName}
                             onChange={(e) => setNewSubName(e.target.value)}
                             placeholder={t.uploadView.addPlaceholder}
-                            className="flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                            className="flex-1 rounded-xl border border-[#1C1917] bg-white px-3 py-1.5 text-xs font-bold"
                           />
                           <button
                             type="button"
                             onClick={handleAddSubcategory}
-                            className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-bold text-white"
+                            className="rounded-xl border border-[#1C1917] bg-[#89C997] px-3 py-1.5 text-xs font-black"
                           >
                             {t.uploadView.addBtn}
                           </button>
@@ -1917,19 +1614,19 @@ export default function App() {
                             value={renameSubName}
                             onChange={(e) => setRenameSubName(e.target.value)}
                             placeholder={t.uploadView.renamePlaceholder}
-                            className="flex-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs"
+                            className="flex-1 rounded-xl border border-[#1C1917] bg-white px-3 py-1.5 text-xs font-bold"
                           />
                           <button
                             type="button"
                             onClick={handleRenameSubcategory}
-                            className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold"
+                            className="rounded-xl border border-[#1C1917] bg-[#F6C33B] px-3 py-1.5 text-xs font-black"
                           >
                             {t.uploadView.renameBtn}
                           </button>
                           <button
                             type="button"
                             onClick={handleRemoveSubcategory}
-                            className="rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-bold text-white"
+                            className="rounded-xl border border-[#1C1917] bg-[#F0544F] px-3 py-1.5 text-xs font-black text-white"
                           >
                             {t.uploadView.removeBtn}
                           </button>
@@ -1940,135 +1637,196 @@ export default function App() {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
                 <input
                   type="text"
+                  required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder={t.uploadView.titlePlaceholder}
-                  required
-                  className="rounded-xl border border-stone-300 px-4 py-3 text-sm"
+                  className="rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] px-4 py-2.5 text-sm font-bold"
                 />
                 <input
                   type="text"
                   value={newTags}
                   onChange={(e) => setNewTags(e.target.value)}
                   placeholder={t.uploadView.tagsPlaceholder}
-                  className="rounded-xl border border-stone-300 px-4 py-3 text-sm"
+                  className="rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] px-4 py-2.5 text-sm font-bold"
                 />
               </div>
 
               <textarea
+                rows={3}
                 value={newDescription}
                 onChange={(e) => setNewDescription(e.target.value)}
                 placeholder={t.uploadView.descriptionPlaceholder}
-                rows={3}
-                className="w-full rounded-xl border border-stone-300 px-4 py-3 text-sm"
+                className="w-full rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] px-4 py-2.5 text-sm font-bold"
               />
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-                {activeTypeConfig?.measureMode === 'design' ? (
-                  <>
-                    <input
-                      type="text"
-                      value={measureWidth}
-                      onChange={(e) => setMeasureWidth(e.target.value)}
-                      placeholder={t.uploadView.widthPlaceholder}
-                      className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
-                    />
-                    <input
-                      type="text"
-                      value={measureHeight}
-                      onChange={(e) => setMeasureHeight(e.target.value)}
-                      placeholder={t.uploadView.heightPlaceholder}
-                      className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
-                    />
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-2xl border-2 border-dashed border-[#1C1917] bg-[#F6F1E3] p-4">
+                  <label className="block text-xs font-black uppercase">
+                    {t.uploadView.mockupLabel}
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleMockupFilesChange}
+                    className="mt-2 text-xs"
+                  />
+                  {mockupFiles.length > 0 && (
+                    <p className="mt-2 text-xs font-bold text-[#57534E]">
+                      {mockupFiles.length} file(s) selected
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border-2 border-dashed border-[#1C1917] bg-[#F6F1E3] p-4">
+                  <label className="block text-xs font-black uppercase">
+                    {t.uploadView.fileLabel} *
+                  </label>
+                  <input
+                    type="file"
+                    required
+                    onChange={handleProductFileChange}
+                    className="mt-2 text-xs"
+                  />
+                  {uploadedFile && (
+                    <div className="mt-2 flex items-center justify-between text-xs font-bold">
+                      <span className="inline-flex items-center gap-1">
+                        <FileText className="h-3.5 w-3.5" /> {uploadedFile.name} (
+                        {formatFileSize(uploadedFile.size)})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleRemoveUploadedFile}
+                        className="text-[#F0544F]"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-black uppercase">
+                    {t.uploadView.dimensionsLabel}
+                  </label>
+                  {activeTypeConfig?.measureMode === 'design' ? (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={measureWidth}
+                        onChange={(e) => setMeasureWidth(e.target.value)}
+                        placeholder={t.uploadView.widthPlaceholder}
+                        className="w-full rounded-xl border-2 border-[#1C1917] bg-[#F6F1E3] px-3 py-2 text-xs font-bold"
+                      />
+                      <input
+                        type="text"
+                        value={measureHeight}
+                        onChange={(e) => setMeasureHeight(e.target.value)}
+                        placeholder={t.uploadView.heightPlaceholder}
+                        className="w-full rounded-xl border-2 border-[#1C1917] bg-[#F6F1E3] px-3 py-2 text-xs font-bold"
+                      />
+                      <select
+                        value={measureUnit}
+                        onChange={(e) => setMeasureUnit(e.target.value)}
+                        className="rounded-xl border-2 border-[#1C1917] bg-[#F6F1E3] px-2 py-2 text-xs font-bold"
+                      >
+                        {DESIGN_UNITS.map((u) => (
+                          <option key={u} value={u}>
+                            {u}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
                     <select
-                      value={measureUnit}
-                      onChange={(e) => setMeasureUnit(e.target.value)}
-                      className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
+                      value={paperSize}
+                      onChange={(e) => setPaperSize(e.target.value)}
+                      className="w-full rounded-xl border-2 border-[#1C1917] bg-[#F6F1E3] px-3 py-2 text-xs font-bold"
                     >
-                      {DESIGN_UNITS.map((u) => (
-                        <option key={u} value={u}>
-                          {u}
+                      {PAPER_SIZES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
                         </option>
                       ))}
                     </select>
-                  </>
-                ) : (
-                  <select
-                    value={paperSize}
-                    onChange={(e) => setPaperSize(e.target.value)}
-                    className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm md:col-span-2"
-                  >
-                    {PAPER_SIZES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                )}
+                  )}
+                </div>
 
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={newPrice}
-                  onChange={(e) => setNewPrice(e.target.value)}
-                  placeholder={t.uploadView.priceLabel}
-                  className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
-                />
-                <input
-                  type="number"
-                  min="1"
-                  value={newStockQty}
-                  onChange={(e) => setNewStockQty(e.target.value)}
-                  placeholder={t.uploadView.stockQtyLabel}
-                  className="rounded-xl border border-stone-300 px-3 py-2.5 text-sm"
-                />
+                <div>
+                  <label className="mb-1 block text-xs font-black uppercase">
+                    {t.uploadView.priceLabel}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.5"
+                    value={newPrice}
+                    onChange={(e) => setNewPrice(e.target.value)}
+                    className="w-full rounded-xl border-2 border-[#1C1917] bg-[#F6F1E3] px-3 py-2 text-sm font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-black uppercase">
+                    {t.uploadView.stockQtyLabel}
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={newStockQty}
+                    onChange={(e) => setNewStockQty(e.target.value)}
+                    className="w-full rounded-xl border-2 border-[#1C1917] bg-[#F6F1E3] px-3 py-2 text-sm font-bold"
+                  />
+                </div>
               </div>
 
-              <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50 p-4">
-                <h2 className="text-sm font-extrabold text-stone-900">
-                  {t.uploadView.questionsTitle}
-                </h2>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="space-y-3 rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] p-4">
+                <p className="text-xs font-black uppercase">{t.uploadView.questionsTitle}</p>
+                <div className="grid gap-3 md:grid-cols-3">
                   <select
+                    required
                     value={whoMadeIt}
                     onChange={(e) => setWhoMadeIt(e.target.value)}
-                    required
-                    className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm"
+                    className="rounded-xl border-2 border-[#1C1917] bg-white px-3 py-2 text-xs font-bold"
                   >
-                    <option value="">{t.uploadView.selectOptionPlaceholder}</option>
-                    {WHO_MADE_IT_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
+                    <option value="">{t.uploadView.q1Label}</option>
+                    {WHO_MADE_IT_OPTIONS.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
                       </option>
                     ))}
                   </select>
+
                   <select
+                    required
                     value={whatIsIt}
                     onChange={(e) => setWhatIsIt(e.target.value)}
-                    required
-                    className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm"
+                    className="rounded-xl border-2 border-[#1C1917] bg-white px-3 py-2 text-xs font-bold"
                   >
-                    <option value="">{t.uploadView.selectOptionPlaceholder}</option>
-                    {WHAT_IS_IT_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
+                    <option value="">{t.uploadView.q2Label}</option>
+                    {WHAT_IS_IT_OPTIONS.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
                       </option>
                     ))}
                   </select>
+
                   <select
+                    required
                     value={howCreated}
                     onChange={(e) => setHowCreated(e.target.value)}
-                    required
-                    className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm"
+                    className="rounded-xl border-2 border-[#1C1917] bg-white px-3 py-2 text-xs font-bold"
                   >
-                    <option value="">{t.uploadView.selectOptionPlaceholder}</option>
-                    {HOW_CREATED_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
+                    <option value="">{t.uploadView.q3Label}</option>
+                    {HOW_CREATED_OPTIONS.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
                       </option>
                     ))}
                   </select>
@@ -2077,149 +1835,308 @@ export default function App() {
 
               <button
                 type="submit"
-                className="rounded-xl bg-stone-900 px-6 py-3 text-sm font-bold text-white hover:bg-stone-800"
+                className="rounded-2xl border-2 border-[#1C1917] bg-[#F6C33B] px-8 py-3 text-sm font-black hover:bg-[#1C1917] hover:text-[#FFFDF7]"
               >
                 {t.uploadView.submit}
               </button>
             </form>
-          )}
-
-          {view === 'orders' && ownerUnlocked && (
-            <section className="space-y-6">
-              <h1 className="text-3xl font-black text-stone-950">{t.ordersView.title}</h1>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-stone-200 bg-white p-5">
-                  <p className="text-xs font-bold text-stone-500">
-                    {t.ordersView.totalPaidSales}
-                  </p>
-                  <p className="mt-2 text-2xl font-black text-stone-950">
-                    {formatMoney(totalPaidSalesCents)}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-stone-200 bg-white p-5">
-                  <p className="text-xs font-bold text-stone-500">
-                    {t.ordersView.totalUnitsSold}
-                  </p>
-                  <p className="mt-2 text-2xl font-black text-stone-950">{totalUnitsSold}</p>
-                </div>
+          </section>
+        ) : view === 'dashboard' && ownerUnlocked ? (
+          <section className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-2xl font-black">{t.dashboardView.title}</h1>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDashboardTab('products')}
+                  className={`rounded-full border-2 border-[#1C1917] px-4 py-1.5 text-xs font-black ${
+                    dashboardTab === 'products' ? 'bg-[#F6C33B]' : 'bg-[#FFFDF7]'
+                  }`}
+                >
+                  {t.dashboardView.productsTab}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDashboardTab('reviews')}
+                  className={`rounded-full border-2 border-[#1C1917] px-4 py-1.5 text-xs font-black ${
+                    dashboardTab === 'reviews' ? 'bg-[#F6C33B]' : 'bg-[#FFFDF7]'
+                  }`}
+                >
+                  {t.dashboardView.reviewsTab}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView('orders')}
+                  className="rounded-full border-2 border-[#1C1917] bg-[#89C997] px-4 py-1.5 text-xs font-black"
+                >
+                  {t.dashboardView.ordersPageBtn}
+                </button>
               </div>
+            </div>
 
-              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-stone-100 text-xs font-bold text-stone-600">
-                    <tr>
-                      <th className="px-4 py-3">ID</th>
-                      <th className="px-4 py-3">Product</th>
-                      <th className="px-4 py-3">Customer</th>
-                      <th className="px-4 py-3">Qty</th>
-                      <th className="px-4 py-3">Total</th>
-                      <th className="px-4 py-3">Status</th>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-5">
+                <p className="text-xs font-black uppercase text-[#57534E]">
+                  {t.dashboardView.totalPaidSales}
+                </p>
+                <p className="mt-1 text-2xl font-black">
+                  ${(totalSalesCents / 100).toFixed(2)}
+                </p>
+              </div>
+              <div className="rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-5">
+                <p className="text-xs font-black uppercase text-[#57534E]">
+                  {t.dashboardView.activeProducts}
+                </p>
+                <p className="mt-1 text-2xl font-black">{designs.length}</p>
+              </div>
+              <div className="rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-5">
+                <p className="text-xs font-black uppercase text-[#57534E]">
+                  {t.dashboardView.avgRating}
+                </p>
+                <p className="mt-1 inline-flex items-center gap-1 text-2xl font-black">
+                  <Star className="h-5 w-5 fill-[#F6C33B]" /> {avgRating}
+                </p>
+              </div>
+            </div>
+
+            {dashboardTab === 'products' ? (
+              <div className="space-y-4">
+                {designs.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col justify-between gap-4 rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="flex items-center gap-4">
+                      <img
+                        src={item.preview_url || item.image_url}
+                        alt={item.title}
+                        className="h-16 w-16 rounded-2xl border-2 border-[#1C1917] object-cover"
+                      />
+                      <div>
+                        <p className="font-black">{item.title}</p>
+                        <p className="text-xs text-[#57534E]">
+                          {item.category} • {item.file_name} • $
+                          {(item.price_cents / 100).toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {editingId === item.id ? (
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          type="text"
+                          value={editPreviewUrl}
+                          onChange={(e) => setEditPreviewUrl(e.target.value)}
+                          className="rounded-xl border border-[#1C1917] bg-[#F6F1E3] px-3 py-1.5 text-xs font-bold"
+                        />
+                        <input
+                          type="text"
+                          value={editFileName}
+                          onChange={(e) => setEditFileName(e.target.value)}
+                          className="rounded-xl border border-[#1C1917] bg-[#F6F1E3] px-3 py-1.5 text-xs font-bold"
+                        />
+                        <input
+                          type="text"
+                          value={editDeliveryKey}
+                          onChange={(e) => setEditDeliveryKey(e.target.value)}
+                          className="rounded-xl border border-[#1C1917] bg-[#F6F1E3] px-3 py-1.5 text-xs font-bold"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => saveEditDesign(item.id)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#1C1917] bg-[#89C997] px-3 py-1.5 text-xs font-black"
+                        >
+                          <Check className="h-3.5 w-3.5" /> {t.dashboardView.saveBtn}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startEditDesign(item)}
+                          className="rounded-xl border-2 border-[#1C1917] bg-[#F6C33B] px-3 py-1.5 text-xs font-black"
+                        >
+                          {t.dashboardView.changeMedia}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteDesign(item.id)}
+                          className="rounded-xl border-2 border-[#1C1917] bg-[#F0544F] px-3 py-1.5 text-xs font-black text-white"
+                        >
+                          {t.dashboardView.deleteBtn}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="flex items-center justify-between rounded-2xl border-2 border-[#1C1917] bg-[#FFFDF7] p-4"
+                  >
+                    <div>
+                      <p className="font-black">
+                        {rev.author_name} • {rev.rating}/5
+                      </p>
+                      <p className="text-sm text-[#57534E]">{rev.comment}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleReview(rev.id)}
+                      className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1C1917] bg-[#F6F1E3] px-3 py-1.5 text-xs font-black"
+                    >
+                      {rev.hidden ? (
+                        <>
+                          <Eye className="h-3.5 w-3.5" /> {t.dashboardView.showBtn}
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" /> {t.dashboardView.hideBtn}
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : view === 'orders' && ownerUnlocked ? (
+          <section className="space-y-6">
+            <h1 className="flex items-center gap-2 text-2xl font-black">
+              <PackageCheck className="h-6 w-6" /> {t.ordersView.title}
+            </h1>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-5">
+                <p className="text-xs font-black uppercase text-[#57534E]">
+                  {t.ordersView.totalPaidSales}
+                </p>
+                <p className="mt-1 text-2xl font-black">
+                  ${(totalSalesCents / 100).toFixed(2)}
+                </p>
+              </div>
+              <div className="rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7] p-5">
+                <p className="text-xs font-black uppercase text-[#57534E]">
+                  {t.ordersView.totalUnitsSold}
+                </p>
+                <p className="mt-1 text-2xl font-black">{totalUnitsSold}</p>
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-3xl border-2 border-[#1C1917] bg-[#FFFDF7]">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b-2 border-[#1C1917] bg-[#F6F1E3] text-xs font-black uppercase">
+                  <tr>
+                    <th className="p-3">Order</th>
+                    <th className="p-3">Buyer</th>
+                    <th className="p-3">Product</th>
+                    <th className="p-3">Qty</th>
+                    <th className="p-3">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((ord) => (
+                    <tr key={ord.id} className="border-b border-[#1C1917]/20">
+                      <td className="p-3 font-black">{ord.id}</td>
+                      <td className="p-3">{ord.customer_email}</td>
+                      <td className="p-3">{ord.product_title}</td>
+                      <td className="p-3">{ord.quantity}</td>
+                      <td className="p-3 font-black">
+                        ${(ord.total_cents / 100).toFixed(2)}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {orders.map((order) => (
-                      <tr key={order.id} className="border-t border-stone-100">
-                        <td className="px-4 py-3 font-bold">{order.id}</td>
-                        <td className="px-4 py-3">{order.product_title}</td>
-                        <td className="px-4 py-3">{order.customer_email}</td>
-                        <td className="px-4 py-3">{order.quantity}</td>
-                        <td className="px-4 py-3 font-bold">
-                          {formatMoney(order.total_cents)}
-                        </td>
-                        <td className="px-4 py-3">{order.status}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
-        </main>
-      )}
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
+      </main>
 
       {cartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/50">
-          <div className="flex h-full w-full max-w-md flex-col bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-stone-200 pb-4">
-              <h2 className="text-lg font-black text-stone-950">{t.yourCart}</h2>
-              <button
-                type="button"
-                onClick={() => setCartOpen(false)}
-                className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-bold"
-              >
-                {t.close}
-              </button>
-            </div>
+          <div className="flex h-full w-full max-w-md flex-col justify-between border-l-2 border-[#1C1917] bg-[#FFFDF7] p-6">
+            <div>
+              <div className="flex items-center justify-between border-b-2 border-[#1C1917] pb-4">
+                <h2 className="flex items-center gap-2 text-lg font-black">
+                  <Package className="h-5 w-5" /> {t.yourCart}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setCartOpen(false)}
+                  className="rounded-full border-2 border-[#1C1917] px-3 py-1 text-xs font-black"
+                >
+                  {t.close}
+                </button>
+              </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto py-4">
               {cart.length === 0 ? (
-                <p className="text-sm text-stone-500">{t.emptyCart}</p>
+                <p className="mt-8 text-center text-sm font-bold text-[#57534E]">
+                  {t.emptyCart}
+                </p>
               ) : (
-                cart.map((line) => (
-                  <div
-                    key={line.design.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 p-3"
-                  >
-                    <div>
-                      <p className="text-sm font-bold text-stone-900">{line.design.title}</p>
-                      <p className="text-xs text-stone-500">
-                        {formatMoney(line.design.price_cents)}
-                      </p>
+                <div className="mt-4 space-y-3">
+                  {cart.map((line) => (
+                    <div
+                      key={line.design.id}
+                      className="flex items-center justify-between rounded-2xl border-2 border-[#1C1917] bg-[#F6F1E3] p-3"
+                    >
+                      <div>
+                        <p className="text-sm font-black">{line.design.title}</p>
+                        <p className="text-xs text-[#57534E]">
+                          ${((line.design.price_cents * line.qty) / 100).toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => updateCartQty(line.design.id, -1)}
+                          className="rounded-lg border border-[#1C1917] bg-white p-1"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="px-2 text-xs font-black">{line.qty}</span>
+                        <button
+                          type="button"
+                          onClick={() => updateCartQty(line.design.id, 1)}
+                          className="rounded-lg border border-[#1C1917] bg-white p-1"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(line.design.id)}
+                          className="rounded-lg border border-[#1C1917] bg-[#F0544F] p-1 text-white"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateQty(line.design.id, -1)}
-                        className="rounded border border-stone-300 p-1"
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="text-xs font-bold">{line.qty}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateQty(line.design.id, 1)}
-                        className="rounded border border-stone-300 p-1"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFromCart(line.design.id)}
-                        className="rounded border border-red-200 p-1 text-red-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
 
-            <div className="border-t border-stone-200 pt-4">
+            <div className="border-t-2 border-[#1C1917] pt-4">
               <div className="flex items-center justify-between text-base font-black">
                 <span>{t.total}</span>
-                <span>{formatMoney(cartTotalCents)}</span>
+                <span>${(cartTotalCents / 100).toFixed(2)}</span>
               </div>
+              <a
+                href={`${SITE_URL}/`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setCartOpen(false);
+                }}
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#1C1917] bg-[#1C1917] py-3 text-sm font-black text-[#FFFDF7] hover:bg-[#F0544F]"
+              >
+                <Download className="h-4 w-4" /> {SITE_URL}
+              </a>
             </div>
           </div>
         </div>
       )}
-
-      <footer className="mt-16 border-t border-stone-200 bg-white px-4 py-8 text-center text-xs text-stone-500">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
-          <span className="inline-flex items-center gap-1.5 font-bold text-stone-800">
-            <Package className="h-4 w-4" />
-            {t.heroTitle}
-          </span>
-          <a href={SITE_URL} className="hover:underline">
-            {SITE_URL}
-          </a>
-          <span className="inline-flex items-center gap-3">
-            <FileText className="h-4 w-4" />
-            <Download className="h-4 w-4" />
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }
