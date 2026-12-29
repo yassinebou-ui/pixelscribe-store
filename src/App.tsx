@@ -257,6 +257,12 @@ const SENIOR_SECTIONS: readonly string[] = [
   'Community & Clubs',
 ];
 
+const GARMENT_SECTION_BOOST: Record<string, readonly string[]> = {
+  'T-Shirts': ['Typography Art', 'Retro Art', 'Funny & Quotes', 'Streetwear & Urban Culture'],
+  Hoodies: ['Fall & Winter Season', 'Coffee & Cozy', 'Mindset & Discipline', 'Fall & Winter Comfort'],
+  Caps: ['Western & Cowgirl', 'Sports & Outdoor Life', 'Automotive, Cars & Moto', 'Fishing, Lake & Quiet Nature'],
+};
+
 const BASE_TRANSLATION: Translation = {
   banner: 'NAHTAS Digital Store • Watermarked Previews Protected',
   homeNav: 'Home',
@@ -871,20 +877,32 @@ const INITIAL_REVIEWS: OwnerReviewItem[] = [
   },
 ];
 
-function getSectionsForFilters(gender: GenderFilter, age: AgeFilter): string[] {
+function getSectionsForFilters(
+  gender: GenderFilter,
+  age: AgeFilter,
+  subcategory?: string | null
+): string[] {
+  let base: string[];
   if (age === 'seniors') {
-    return [...SENIOR_SECTIONS];
+    base = [...SENIOR_SECTIONS];
+  } else if (gender === 'women' || gender === 'men' || gender === 'unisex') {
+    base = [...SECTIONS_BY_AUDIENCE[gender]];
+  } else {
+    base = Array.from(
+      new Set([
+        ...SECTIONS_BY_AUDIENCE.women,
+        ...SECTIONS_BY_AUDIENCE.men,
+        ...SENIOR_SECTIONS,
+      ])
+    );
   }
-  if (gender === 'women' || gender === 'men' || gender === 'unisex') {
-    return [...SECTIONS_BY_AUDIENCE[gender]];
+
+  if (subcategory && GARMENT_SECTION_BOOST[subcategory]) {
+    const boosted = GARMENT_SECTION_BOOST[subcategory].filter((sec) => base.includes(sec));
+    const rest = base.filter((sec) => !boosted.includes(sec));
+    return [...boosted, ...rest];
   }
-  return Array.from(
-    new Set([
-      ...SECTIONS_BY_AUDIENCE.women,
-      ...SECTIONS_BY_AUDIENCE.men,
-      ...SENIOR_SECTIONS,
-    ])
-  );
+  return base;
 }
 
 function formatFileSize(bytes?: number): string {
@@ -1115,13 +1133,13 @@ export default function App() {
   );
 
   const uploadSections = useMemo(
-    () => getSectionsForFilters(newGender, newAgeGroup),
-    [newGender, newAgeGroup]
+    () => getSectionsForFilters(newGender, newAgeGroup, newSubcategory),
+    [newGender, newAgeGroup, newSubcategory]
   );
 
   const availableSections = useMemo(
-    () => getSectionsForFilters(selectedGenderFilter, selectedAgeFilter),
-    [selectedGenderFilter, selectedAgeFilter]
+    () => getSectionsForFilters(selectedGenderFilter, selectedAgeFilter, selectedSubcategoryFilter),
+    [selectedGenderFilter, selectedAgeFilter, selectedSubcategoryFilter]
   );
 
   const isOwnerLink = useMemo(() => {
@@ -1624,6 +1642,7 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           setSelectedSubcategoryFilter(null);
+                          setSelectedSectionFilter(null);
                           setCurrentPage(1);
                         }}
                         className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-extrabold ${
@@ -1640,6 +1659,7 @@ export default function App() {
                           type="button"
                           onClick={() => {
                             setSelectedSubcategoryFilter(sub);
+                            setSelectedSectionFilter(null);
                             setCurrentPage(1);
                           }}
                           className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-extrabold ${
@@ -1702,95 +1722,16 @@ export default function App() {
                     ))}
                   </div>
                 </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-black text-[#C6613A]">{t.sectionFilterLabel}</p>
-                    <span className="text-[11px] font-bold text-[#2D241E]/60">
-                      {availableSections.length}
-                    </span>
-                  </div>
-                  <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedSectionFilter(null);
-                        setCurrentPage(1);
-                      }}
-                      className={`w-full rounded-xl border px-3 py-1.5 text-start text-xs font-extrabold ${
-                        selectedSectionFilter === null
-                          ? 'border-[#2D241E] bg-[#2D241E] text-[#FAF5EB]'
-                          : 'border-[#2D241E]/30 bg-[#FAF5EB] text-[#2D241E]'
-                      }`}
-                    >
-                      {t.allFilter}
-                    </button>
-                    {availableSections.map((sec) => (
-                      <button
-                        key={sec}
-                        type="button"
-                        onClick={() => {
-                          setSelectedSectionFilter(sec);
-                          setCurrentPage(1);
-                        }}
-                        className={`w-full rounded-xl border px-3 py-1.5 text-start text-xs font-bold ${
-                          selectedSectionFilter === sec
-                            ? 'border-[#2D241E] bg-[#C6613A] text-[#FAF5EB]'
-                            : 'border-[#2D241E]/25 bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/25'
-                        }`}
-                      >
-                        {sec}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </aside>
 
-              <div className="space-y-6 lg:col-span-9">
-                <div className="rounded-3xl border-2 border-[#2D241E] bg-white p-4 shadow-[4px_4px_0px_#2D241E]">
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-xs font-black text-[#C6613A]">{t.sectionFilterLabel}</p>
-                    {selectedSectionFilter && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedSectionFilter(null);
-                          setCurrentPage(1);
-                        }}
-                        className="text-xs font-extrabold underline"
-                      >
-                        {t.allFilter}
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {availableSections.map((sec) => (
-                      <button
-                        key={sec}
-                        type="button"
-                        onClick={() => {
-                          setSelectedSectionFilter((prev) => (prev === sec ? null : sec));
-                          setCurrentPage(1);
-                        }}
-                        className={`rounded-full border px-3 py-1 text-xs font-bold ${
-                          selectedSectionFilter === sec
-                            ? 'border-[#2D241E] bg-[#C6613A] text-[#FAF5EB]'
-                            : 'border-[#2D241E]/40 bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/30'
-                        }`}
-                      >
-                        {sec}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
+              <div className="space-y-6 lg:col-span-6">
                 {pageItems.length === 0 ? (
                   <div className="rounded-3xl border-2 border-[#2D241E] bg-white p-8 text-center font-bold">
                     {t.noProducts}
                   </div>
                 ) : (
                   <>
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                       {pageItems.map((item) => (
                         <article
                           key={item.id}
@@ -1880,6 +1821,49 @@ export default function App() {
                   </>
                 )}
               </div>
+
+              <aside className="h-fit rounded-3xl border-2 border-[#2D241E] bg-white p-5 shadow-[5px_5px_0px_#2D241E] lg:col-span-3 lg:order-last">
+                <div className="mb-3 flex items-center justify-between border-b-2 border-[#2D241E] pb-3">
+                  <h2 className="text-sm font-black text-[#C6613A]">{t.sectionFilterLabel}</h2>
+                  <span className="rounded-full border border-[#2D241E] bg-[#FAF5EB] px-2 py-0.5 text-[11px] font-black">
+                    {availableSections.length}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSectionFilter(null);
+                      setCurrentPage(1);
+                    }}
+                    className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-extrabold ${
+                      selectedSectionFilter === null
+                        ? 'bg-[#2D241E] text-[#FAF5EB]'
+                        : 'bg-[#FAF5EB] text-[#2D241E]'
+                    }`}
+                  >
+                    {t.allFilter}
+                  </button>
+                  {availableSections.map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSectionFilter((prev) => (prev === sec ? null : sec));
+                        setCurrentPage(1);
+                      }}
+                      className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-bold transition ${
+                        selectedSectionFilter === sec
+                          ? 'bg-[#C6613A] text-[#FAF5EB]'
+                          : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/35'
+                      }`}
+                    >
+                      {sec}
+                    </button>
+                  ))}
+                </div>
+              </aside>
             </div>
           </section>
         ) : view === 'upload' && ownerUnlocked ? (
@@ -1977,7 +1961,11 @@ export default function App() {
                         onChange={(e) => {
                           const nextGender = e.target.value as AudienceKey;
                           setNewGender(nextGender);
-                          const nextSecs = getSectionsForFilters(nextGender, newAgeGroup);
+                          const nextSecs = getSectionsForFilters(
+                            nextGender,
+                            newAgeGroup,
+                            newSubcategory
+                          );
                           setNewSection(nextSecs[0] ?? '');
                         }}
                         className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
@@ -1997,7 +1985,11 @@ export default function App() {
                         onChange={(e) => {
                           const nextAge = e.target.value as Exclude<AgeFilter, 'all'>;
                           setNewAgeGroup(nextAge);
-                          const nextSecs = getSectionsForFilters(newGender, nextAge);
+                          const nextSecs = getSectionsForFilters(
+                            newGender,
+                            nextAge,
+                            newSubcategory
+                          );
                           setNewSection(nextSecs[0] ?? '');
                         }}
                         className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
