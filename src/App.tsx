@@ -23,6 +23,8 @@ import {
   Upload,
   Star,
   X,
+  SlidersHorizontal,
+  RotateCcw,
 } from 'lucide-react';
 
 const STORAGE_KEY = 'nahtas_cart_v1';
@@ -33,6 +35,8 @@ const ITEMS_PER_PAGE = 4;
 
 type CategoryTab = 'all' | 'bestsellers' | 'bundles';
 type DashboardTab = 'products' | 'reviews';
+type GenderFilter = 'all' | 'women' | 'men' | 'unisex';
+type AgeFilter = 'all' | 'kids_teens' | 'young_adults' | 'adults' | 'seniors';
 
 type OwnerOrderDetailed = OwnerOrderSummary & {
   product_id?: string;
@@ -86,6 +90,13 @@ type Translation = {
   noProducts: string;
   backHome: string;
   allFilter: string;
+  filtersTitle: string;
+  resetFilters: string;
+  itemFilterLabel: string;
+  genderFilterLabel: string;
+  ageFilterLabel: string;
+  genderOptions: Record<GenderFilter, string>;
+  ageOptions: Record<AgeFilter, string>;
   allTab: string;
   bestsellers: string;
   bundlesSection: string;
@@ -182,6 +193,24 @@ const BASE_TRANSLATION: Translation = {
   noProducts: 'No matching products found yet.',
   backHome: 'Back to Home',
   allFilter: 'All',
+  filtersTitle: 'Filters',
+  resetFilters: 'Reset',
+  itemFilterLabel: 'Item Type',
+  genderFilterLabel: 'Gender',
+  ageFilterLabel: 'Age Group',
+  genderOptions: {
+    all: 'All',
+    women: 'Girls & Women',
+    men: 'Guys & Men',
+    unisex: 'Unisex',
+  },
+  ageOptions: {
+    all: 'All Ages',
+    kids_teens: 'Kids & Teens',
+    young_adults: 'Young Adults',
+    adults: 'Mature Adults',
+    seniors: 'Seniors',
+  },
   allTab: 'ALL PRODUCTS',
   bestsellers: 'BESTSELLERS',
   bundlesSection: 'BUNDLES',
@@ -301,6 +330,24 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     noProducts: 'لا توجد منتجات مطابقة حالياً.',
     backHome: 'العودة إلى الصفحة الرئيسية',
     allFilter: 'الكل',
+    filtersTitle: 'الفلاتر',
+    resetFilters: 'إعادة ضبط',
+    itemFilterLabel: 'نوع القطعة',
+    genderFilterLabel: 'الجنس',
+    ageFilterLabel: 'الفئة العمرية',
+    genderOptions: {
+      all: 'الكل',
+      women: 'الفتيات والنساء',
+      men: 'الشباب والرجال',
+      unisex: 'للجنسين',
+    },
+    ageOptions: {
+      all: 'كل الأعمار',
+      kids_teens: 'أطفال ومراهقون',
+      young_adults: 'الشباب',
+      adults: 'الناضجون',
+      seniors: 'كبار السن',
+    },
     allTab: 'كل المنتجات',
     bestsellers: 'الأكثر مبيعاً',
     bundlesSection: 'الباندلز',
@@ -409,6 +456,24 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     lock: 'Verrouiller',
     cart: 'Panier',
     allFilter: 'Tout',
+    filtersTitle: 'Filtres',
+    resetFilters: 'Réinitialiser',
+    itemFilterLabel: 'Pièce',
+    genderFilterLabel: 'Genre',
+    ageFilterLabel: 'Âge',
+    genderOptions: {
+      all: 'Tout',
+      women: 'Filles & Femmes',
+      men: 'Garçons & Hommes',
+      unisex: 'Unisexe',
+    },
+    ageOptions: {
+      all: 'Tous âges',
+      kids_teens: 'Enfants & Ados',
+      young_adults: 'Jeunes adultes',
+      adults: 'Adultes',
+      seniors: 'Seniors',
+    },
     addToCart: 'Ajouter au panier',
     yourCart: 'Votre panier',
     close: 'Fermer',
@@ -435,6 +500,24 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     lock: 'Sperren',
     cart: 'Warenkorb',
     allFilter: 'Alle',
+    filtersTitle: 'Filter',
+    resetFilters: 'Zurücksetzen',
+    itemFilterLabel: 'Artikel',
+    genderFilterLabel: 'Geschlecht',
+    ageFilterLabel: 'Altersgruppe',
+    genderOptions: {
+      all: 'Alle',
+      women: 'Mädchen & Frauen',
+      men: 'Jungen & Männer',
+      unisex: 'Unisex',
+    },
+    ageOptions: {
+      all: 'Alle Alter',
+      kids_teens: 'Kinder & Teens',
+      young_adults: 'Junge Erwachsene',
+      adults: 'Erwachsene',
+      seniors: 'Senioren',
+    },
     addToCart: 'In den Warenkorb',
     yourCart: 'Ihr Warenkorb',
     close: 'Schließen',
@@ -517,6 +600,8 @@ const DEFAULT_SUBCATEGORIES_BY_TYPE: Record<string, string[]> = {
 type StoreDesign = Design & {
   category: string;
   subcategory?: string;
+  gender?: Exclude<GenderFilter, 'all'>;
+  ageGroup?: Exclude<AgeFilter, 'all'>;
   preview_url: string;
   mockup_urls?: string[];
   file_size_bytes?: number;
@@ -540,6 +625,8 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     description: 'Transparent PNG artwork tailored for T-Shirts',
     category: 'Designs',
     subcategory: 'T-Shirts',
+    gender: 'women',
+    ageGroup: 'young_adults',
     niche: 'T-Shirts',
     price_cents: 699,
     preview_url: '/apparel.jpg',
@@ -564,6 +651,8 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     description: 'Transparent PNG artwork tailored for Hoodies',
     category: 'Designs',
     subcategory: 'Hoodies',
+    gender: 'unisex',
+    ageGroup: 'young_adults',
     niche: 'Hoodies',
     price_cents: 799,
     preview_url: '/apparel.jpg',
@@ -588,6 +677,8 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     description: 'Compact transparent PNG artwork tailored for Caps',
     category: 'Designs',
     subcategory: 'Caps',
+    gender: 'men',
+    ageGroup: 'adults',
     niche: 'Caps',
     price_cents: 599,
     preview_url: '/apparel.jpg',
@@ -612,6 +703,8 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     description: 'Daily Wellness & Habit Planner',
     category: 'Planners',
     subcategory: 'Habit Tracker',
+    gender: 'unisex',
+    ageGroup: 'adults',
     niche: 'Habit Tracker',
     price_cents: 899,
     preview_url: '/planners.jpeg',
@@ -636,6 +729,8 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     description: 'High-resolution printable wall art for modern interiors',
     category: 'Wall Art',
     subcategory: 'Botanical',
+    gender: 'women',
+    ageGroup: 'seniors',
     niche: 'Botanical',
     price_cents: 799,
     preview_url: '/cat-wall-art.jpeg',
@@ -660,6 +755,8 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     description: 'Illustrated digital story eBook included under eBooks',
     category: 'eBooks',
     subcategory: 'Stories',
+    gender: 'unisex',
+    ageGroup: 'kids_teens',
     niche: 'Stories',
     price_cents: 999,
     preview_url: '/ebooks.jpeg',
@@ -816,6 +913,8 @@ export default function App() {
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>('products');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedSubcategoryFilter, setSelectedSubcategoryFilter] = useState<string | null>(null);
+  const [selectedGenderFilter, setSelectedGenderFilter] = useState<GenderFilter>('all');
+  const [selectedAgeFilter, setSelectedAgeFilter] = useState<AgeFilter>('all');
   const [activeTab, setActiveTab] = useState<CategoryTab>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -843,6 +942,8 @@ export default function App() {
   const [mockupUrls, setMockupUrls] = useState<string[]>([]);
   const [newDigitalType, setNewDigitalType] = useState('Designs');
   const [newSubcategory, setNewSubcategory] = useState<string>(DESIGN_SUBCATEGORIES[0]);
+  const [newGender, setNewGender] = useState<Exclude<GenderFilter, 'all'>>('unisex');
+  const [newAgeGroup, setNewAgeGroup] = useState<Exclude<AgeFilter, 'all'>>('young_adults');
 
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
@@ -999,6 +1100,8 @@ export default function App() {
     if (target === 'home') {
       setSelectedCategory(null);
       setSelectedSubcategoryFilter(null);
+      setSelectedGenderFilter('all');
+      setSelectedAgeFilter('all');
       setActiveTab('all');
       setCurrentPage(1);
       setActiveQuery('');
@@ -1015,6 +1118,8 @@ export default function App() {
   const openCategory = (category: string, tab: CategoryTab = 'all') => {
     setSelectedCategory(category);
     setSelectedSubcategoryFilter(null);
+    setSelectedGenderFilter('all');
+    setSelectedAgeFilter('all');
     setActiveTab(tab);
     setCurrentPage(1);
     setActiveQuery('');
@@ -1030,6 +1135,8 @@ export default function App() {
     setActiveQuery(q);
     setSelectedCategory(null);
     setSelectedSubcategoryFilter(null);
+    setSelectedGenderFilter('all');
+    setSelectedAgeFilter('all');
     setActiveTab('all');
     setCurrentPage(1);
     setView('category');
@@ -1128,6 +1235,8 @@ export default function App() {
             ...item,
             category: newDigitalType,
             subcategory: chosenSubcategory,
+            gender: newGender,
+            ageGroup: newAgeGroup,
             preview_url: primaryPreview,
             mockup_urls: mockupUrls.length ? mockupUrls : [primaryPreview],
             file_size_bytes: uploadedFile.size,
@@ -1162,6 +1271,63 @@ export default function App() {
   const categorySubcategories = selectedCategory
     ? subcategoriesByType[selectedCategory] ?? []
     : [];
+
+  const filteredDesigns = useMemo(() => {
+    return enrichedDesigns.filter((item) => {
+      const matchesCategory = selectedCategory ? item.category === selectedCategory : true;
+      const matchesSubcategory = selectedSubcategoryFilter
+        ? item.subcategory === selectedSubcategoryFilter
+        : true;
+      const matchesGender =
+        selectedGenderFilter === 'all'
+          ? true
+          : item.gender === selectedGenderFilter || item.gender === 'unisex';
+      const matchesAge =
+        selectedAgeFilter === 'all' ? true : item.ageGroup === selectedAgeFilter;
+      const q = activeQuery.trim().toLowerCase();
+      const matchesQuery = q
+        ? [
+            item.title,
+            item.description,
+            item.category,
+            item.subcategory ?? '',
+            ...(item.tags ?? []),
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(q)
+        : true;
+      const matchesTab =
+        activeTab === 'bestsellers'
+          ? Boolean(item.bestseller)
+          : activeTab === 'bundles'
+            ? Boolean(item.isBundle)
+            : true;
+      return (
+        matchesCategory &&
+        matchesSubcategory &&
+        matchesGender &&
+        matchesAge &&
+        matchesQuery &&
+        matchesTab
+      );
+    });
+  }, [
+    enrichedDesigns,
+    selectedCategory,
+    selectedSubcategoryFilter,
+    selectedGenderFilter,
+    selectedAgeFilter,
+    activeQuery,
+    activeTab,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredDesigns.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageItems = filteredDesigns.slice(
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
+  );
 
   return (
     <div className="min-h-screen bg-[#FAF5EB] text-[#2D241E]">
@@ -1320,171 +1486,210 @@ export default function App() {
               </h1>
             </div>
 
-            {categorySubcategories.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedSubcategoryFilter(null);
-                    setCurrentPage(1);
-                  }}
-                  className={`rounded-full border-2 border-[#2D241E] px-3.5 py-1 text-xs font-extrabold ${
-                    selectedSubcategoryFilter === null
-                      ? 'bg-[#2D241E] text-[#FAF5EB]'
-                      : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/35'
-                  }`}
-                >
-                  {t.allFilter}
-                </button>
-                {categorySubcategories.map((sub) => (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <aside className="h-fit space-y-5 rounded-3xl border-2 border-[#2D241E] bg-white p-5 shadow-[5px_5px_0px_#2D241E] lg:col-span-3">
+                <div className="flex items-center justify-between border-b-2 border-[#2D241E] pb-3">
+                  <span className="inline-flex items-center gap-2 text-sm font-black">
+                    <SlidersHorizontal className="h-4 w-4 text-[#C6613A]" />
+                    {t.filtersTitle}
+                  </span>
                   <button
-                    key={sub}
                     type="button"
                     onClick={() => {
-                      setSelectedSubcategoryFilter(sub);
+                      setSelectedSubcategoryFilter(null);
+                      setSelectedGenderFilter('all');
+                      setSelectedAgeFilter('all');
                       setCurrentPage(1);
                     }}
-                    className={`rounded-full border-2 border-[#2D241E] px-3.5 py-1 text-xs font-extrabold ${
-                      selectedSubcategoryFilter === sub
-                        ? 'bg-[#C6613A] text-[#FAF5EB]'
-                        : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/35'
-                    }`}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#2D241E] bg-[#FAF5EB] px-2.5 py-1 text-[11px] font-extrabold"
                   >
-                    {t.subcategories[sub] ?? sub}
+                    <RotateCcw className="h-3 w-3" /> {t.resetFilters}
                   </button>
-                ))}
-              </div>
-            )}
+                </div>
 
-            {(() => {
-              const filtered = enrichedDesigns.filter((item) => {
-                const matchesCategory = selectedCategory ? item.category === selectedCategory : true;
-                const matchesSubcategory = selectedSubcategoryFilter
-                  ? item.subcategory === selectedSubcategoryFilter
-                  : true;
-                const q = activeQuery.trim().toLowerCase();
-                const matchesQuery = q
-                  ? [
-                      item.title,
-                      item.description,
-                      item.category,
-                      item.subcategory ?? '',
-                      ...(item.tags ?? []),
-                    ]
-                      .join(' ')
-                      .toLowerCase()
-                      .includes(q)
-                  : true;
-                const matchesTab =
-                  activeTab === 'bestsellers'
-                    ? Boolean(item.bestseller)
-                    : activeTab === 'bundles'
-                      ? Boolean(item.isBundle)
-                      : true;
-                return matchesCategory && matchesSubcategory && matchesQuery && matchesTab;
-              });
+                {categorySubcategories.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-black text-[#C6613A]">{t.itemFilterLabel}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedSubcategoryFilter(null);
+                          setCurrentPage(1);
+                        }}
+                        className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-extrabold ${
+                          selectedSubcategoryFilter === null
+                            ? 'bg-[#2D241E] text-[#FAF5EB]'
+                            : 'bg-[#FAF5EB] text-[#2D241E]'
+                        }`}
+                      >
+                        {t.allFilter}
+                      </button>
+                      {categorySubcategories.map((sub) => (
+                        <button
+                          key={sub}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSubcategoryFilter(sub);
+                            setCurrentPage(1);
+                          }}
+                          className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-extrabold ${
+                            selectedSubcategoryFilter === sub
+                              ? 'bg-[#C6613A] text-[#FAF5EB]'
+                              : 'bg-[#FAF5EB] text-[#2D241E]'
+                          }`}
+                        >
+                          {t.subcategories[sub] ?? sub}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-              const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
-              const safePage = Math.min(currentPage, totalPages);
-              const pageItems = filtered.slice(
-                (safePage - 1) * ITEMS_PER_PAGE,
-                safePage * ITEMS_PER_PAGE
-              );
+                <div className="space-y-2">
+                  <p className="text-xs font-black text-[#C6613A]">{t.genderFilterLabel}</p>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {(Object.keys(t.genderOptions) as GenderFilter[]).map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => {
+                          setSelectedGenderFilter(g);
+                          setCurrentPage(1);
+                        }}
+                        className={`rounded-xl border-2 border-[#2D241E] px-3 py-1.5 text-start text-xs font-extrabold ${
+                          selectedGenderFilter === g
+                            ? 'bg-[#2D241E] text-[#FAF5EB]'
+                            : 'bg-[#FAF5EB] text-[#2D241E]'
+                        }`}
+                      >
+                        {t.genderOptions[g]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-              if (pageItems.length === 0) {
-                return (
+                <div className="space-y-2">
+                  <p className="text-xs font-black text-[#C6613A]">{t.ageFilterLabel}</p>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {(Object.keys(t.ageOptions) as AgeFilter[]).map((age) => (
+                      <button
+                        key={age}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAgeFilter(age);
+                          setCurrentPage(1);
+                        }}
+                        className={`rounded-xl border-2 border-[#2D241E] px-3 py-1.5 text-start text-xs font-extrabold ${
+                          selectedAgeFilter === age
+                            ? 'bg-[#C6613A] text-[#FAF5EB]'
+                            : 'bg-[#FAF5EB] text-[#2D241E]'
+                        }`}
+                      >
+                        {t.ageOptions[age]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </aside>
+
+              <div className="space-y-6 lg:col-span-9">
+                {pageItems.length === 0 ? (
                   <div className="rounded-3xl border-2 border-[#2D241E] bg-white p-8 text-center font-bold">
                     {t.noProducts}
                   </div>
-                );
-              }
-
-              return (
-                <>
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                    {pageItems.map((item) => (
-                      <article
-                        key={item.id}
-                        className="flex flex-col justify-between rounded-3xl border-2 border-[#2D241E] bg-white p-4 shadow-[4px_4px_0px_#2D241E]"
-                      >
-                        <div>
-                          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-[#2D241E] bg-[#FAF5EB]">
-                            <img
-                              src={item.preview_url || item.image_url}
-                              alt={item.title}
-                              draggable={false}
-                              onContextMenu={(e) => e.preventDefault()}
-                              className="h-full w-full object-cover"
-                            />
-                            <Watermark />
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                      {pageItems.map((item) => (
+                        <article
+                          key={item.id}
+                          className="flex flex-col justify-between rounded-3xl border-2 border-[#2D241E] bg-white p-4 shadow-[4px_4px_0px_#2D241E]"
+                        >
+                          <div>
+                            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-[#2D241E] bg-[#FAF5EB]">
+                              <img
+                                src={item.preview_url || item.image_url}
+                                alt={item.title}
+                                draggable={false}
+                                onContextMenu={(e) => e.preventDefault()}
+                                className="h-full w-full object-cover"
+                              />
+                              <Watermark />
+                            </div>
+                            <p className="mt-3 text-[11px] font-extrabold text-[#C6613A]">
+                              {item.category}
+                              {item.subcategory
+                                ? ` • ${t.subcategories[item.subcategory] ?? item.subcategory}`
+                                : ''}
+                            </p>
+                            <h2 className="mt-1 text-base font-black">{item.title}</h2>
+                            <p className="mt-1 text-[11px] font-bold text-[#2D241E]/70">
+                              {item.gender ? t.genderOptions[item.gender] : ''}
+                              {item.gender && item.ageGroup ? ' • ' : ''}
+                              {item.ageGroup ? t.ageOptions[item.ageGroup] : ''}
+                            </p>
+                            <p className="mt-1 text-xs text-[#2D241E]/75">
+                              {formatFileSize(item.file_size_bytes)}
+                            </p>
                           </div>
-                          <p className="mt-3 text-[11px] font-extrabold text-[#C6613A]">
-                            {item.category}
-                            {item.subcategory
-                              ? ` • ${t.subcategories[item.subcategory] ?? item.subcategory}`
-                              : ''}
-                          </p>
-                          <h2 className="mt-1 text-base font-black">{item.title}</h2>
-                          <p className="mt-1 text-xs text-[#2D241E]/75">
-                            {formatFileSize(item.file_size_bytes)}
-                          </p>
-                        </div>
 
-                        <div className="mt-4 flex items-center justify-between gap-2">
-                          <span className="text-sm font-black">
-                            ${(item.price_cents / 100).toFixed(2)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCheckoutNotice('');
-                              setCheckoutError('');
-                              setCart((prev) => {
-                                const existing = prev.find((l) => l.design.id === item.id);
-                                if (existing) {
-                                  return prev.map((l) =>
-                                    l.design.id === item.id ? { ...l, qty: l.qty + 1 } : l
-                                  );
-                                }
-                                return [...prev, { design: item, qty: 1 }];
-                              });
-                              setCartOpen(true);
-                            }}
-                            className="rounded-full border-2 border-[#2D241E] bg-[#C6613A] px-3.5 py-1.5 text-xs font-black text-[#FAF5EB]"
-                          >
-                            {t.addToCart}
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-center gap-3 pt-4">
-                      <button
-                        type="button"
-                        disabled={safePage <= 1}
-                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                        className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-white px-4 py-1.5 text-xs font-black disabled:opacity-40"
-                      >
-                        <ChevronLeft className="h-4 w-4" /> {t.prevPage}
-                      </button>
-                      <span className="text-xs font-black">
-                        {safePage} / {totalPages}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={safePage >= totalPages}
-                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                        className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-white px-4 py-1.5 text-xs font-black disabled:opacity-40"
-                      >
-                        {t.nextPage} <ChevronRight className="h-4 w-4" />
-                      </button>
+                          <div className="mt-4 flex items-center justify-between gap-2">
+                            <span className="text-sm font-black">
+                              ${(item.price_cents / 100).toFixed(2)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCheckoutNotice('');
+                                setCheckoutError('');
+                                setCart((prev) => {
+                                  const existing = prev.find((l) => l.design.id === item.id);
+                                  if (existing) {
+                                    return prev.map((l) =>
+                                      l.design.id === item.id ? { ...l, qty: l.qty + 1 } : l
+                                    );
+                                  }
+                                  return [...prev, { design: item, qty: 1 }];
+                                });
+                                setCartOpen(true);
+                              }}
+                              className="rounded-full border-2 border-[#2D241E] bg-[#C6613A] px-3.5 py-1.5 text-xs font-black text-[#FAF5EB]"
+                            >
+                              {t.addToCart}
+                            </button>
+                          </div>
+                        </article>
+                      ))}
                     </div>
-                  )}
-                </>
-              );
-            })()}
+
+                    {totalPages > 1 && (
+                      <div className="flex items-center justify-center gap-3 pt-4">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                          className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-white px-4 py-1.5 text-xs font-black disabled:opacity-40"
+                        >
+                          <ChevronLeft className="h-4 w-4" /> {t.prevPage}
+                        </button>
+                        <span className="text-xs font-black">
+                          {safePage} / {totalPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                          className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-white px-4 py-1.5 text-xs font-black disabled:opacity-40"
+                        >
+                          {t.nextPage} <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
           </section>
         ) : view === 'upload' && ownerUnlocked ? (
           <section className="mx-auto max-w-6xl space-y-5">
@@ -1569,6 +1774,43 @@ export default function App() {
                         </select>
                       </div>
                     )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-black">
+                        {t.genderFilterLabel}
+                      </label>
+                      <select
+                        value={newGender}
+                        onChange={(e) =>
+                          setNewGender(e.target.value as Exclude<GenderFilter, 'all'>)
+                        }
+                        className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
+                      >
+                        <option value="women">{t.genderOptions.women}</option>
+                        <option value="men">{t.genderOptions.men}</option>
+                        <option value="unisex">{t.genderOptions.unisex}</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-black">
+                        {t.ageFilterLabel}
+                      </label>
+                      <select
+                        value={newAgeGroup}
+                        onChange={(e) =>
+                          setNewAgeGroup(e.target.value as Exclude<AgeFilter, 'all'>)
+                        }
+                        className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
+                      >
+                        <option value="kids_teens">{t.ageOptions.kids_teens}</option>
+                        <option value="young_adults">{t.ageOptions.young_adults}</option>
+                        <option value="adults">{t.ageOptions.adults}</option>
+                        <option value="seniors">{t.ageOptions.seniors}</option>
+                      </select>
+                    </div>
                   </div>
 
                   <input
