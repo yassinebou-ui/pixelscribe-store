@@ -37,6 +37,7 @@ type CategoryTab = 'all' | 'bestsellers' | 'bundles';
 type DashboardTab = 'products' | 'reviews';
 type GenderFilter = 'all' | 'women' | 'men' | 'unisex';
 type AgeFilter = 'all' | 'kids_teens' | 'young_adults' | 'adults' | 'seniors';
+type AudienceKey = Exclude<GenderFilter, 'all'>;
 
 type OwnerOrderDetailed = OwnerOrderSummary & {
   product_id?: string;
@@ -95,6 +96,7 @@ type Translation = {
   itemFilterLabel: string;
   genderFilterLabel: string;
   ageFilterLabel: string;
+  sectionFilterLabel: string;
   genderOptions: Record<GenderFilter, string>;
   ageOptions: Record<AgeFilter, string>;
   allTab: string;
@@ -173,6 +175,88 @@ type Translation = {
   subcategories: Record<string, string>;
 };
 
+const SECTIONS_BY_AUDIENCE: Record<AudienceKey, readonly string[]> = {
+  women: [
+    'Valentines Day',
+    'Fall & Winter Season',
+    'Teachers & School',
+    'Healthcare & Nurses',
+    'Work & Career',
+    'Animals & Pets',
+    'Coffee & Cozy',
+    'Reading & Book Lovers',
+    'Western & Cowgirl',
+    'Family & Friendship',
+    'Love & Couples',
+    'Funny & Quotes',
+    'Sports & Outdoor Life',
+    'Home & Everyday Life',
+    'Mindset & Discipline',
+    'Travel & Nature',
+    'Hobby & Craft',
+    'Retro Art',
+    'Typography Art',
+    'Floral & Botanical Art',
+  ],
+  men: [
+    'Streetwear & Urban Culture',
+    'Gym, Lifting & Fitness',
+    'Gaming & Esports',
+    'Automotive, Cars & Moto',
+    'Sports & Outdoor Life',
+    'Work, Trades & Mechanics',
+    'Tactical, Military & Survival',
+    'Tech, Coding & Sci-Fi',
+    'Music, Rock & Hip-Hop',
+    'Beard, Barber & Grooming',
+    'Funny, Sarcasm & Quotes',
+    'Mindset, Hustle & Discipline',
+    'Travel, Camping & Fishing',
+    'Retro & Vintage Graphics',
+    'Typography & Bold Statements',
+    'BBQ, Grill & Coffee',
+    'Animals & Brotherhood',
+    'Fatherhood & Dad Life',
+    'Fall & Winter Season',
+    'Holidays & Gift Drops',
+  ],
+  unisex: [
+    'Fall & Winter Season',
+    'Mindset & Discipline',
+    'Funny & Quotes',
+    'Sports & Outdoor Life',
+    'Travel & Nature',
+    'Retro Art',
+    'Typography Art',
+    'Animals & Pets',
+    'Coffee & Cozy',
+    'Holidays & Gift Drops',
+  ],
+};
+
+const SENIOR_SECTIONS: readonly string[] = [
+  'Retirement & Golden Years',
+  'Grandparents & Family Legacy',
+  'Gardening & Yard Life',
+  'Classic Cars & Nostalgia',
+  'Faith, Gratitude & Peace',
+  'Health, Walking & Active Aging',
+  'Fishing, Lake & Quiet Nature',
+  'Reading, Puzzles & Crosswords',
+  'Coffee, Tea & Morning Routine',
+  'Pets & Companionship',
+  'Travel & Scenic Getaways',
+  'Humor & Lighthearted Quotes',
+  'Retro & Heritage Art',
+  'Typography (Clear & Bold)',
+  'Floral & Botanical',
+  'Fall & Winter Comfort',
+  'Holidays & Memorial Keepsakes',
+  'Woodworking & DIY Crafts',
+  'Cooking & Baking Classics',
+  'Community & Clubs',
+];
+
 const BASE_TRANSLATION: Translation = {
   banner: 'NAHTAS Digital Store • Watermarked Previews Protected',
   homeNav: 'Home',
@@ -198,6 +282,7 @@ const BASE_TRANSLATION: Translation = {
   itemFilterLabel: 'Item Type',
   genderFilterLabel: 'Gender',
   ageFilterLabel: 'Age Group',
+  sectionFilterLabel: 'Design Section',
   genderOptions: {
     all: 'All',
     women: 'Girls & Women',
@@ -335,6 +420,7 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     itemFilterLabel: 'نوع القطعة',
     genderFilterLabel: 'الجنس',
     ageFilterLabel: 'الفئة العمرية',
+    sectionFilterLabel: 'قسم التصاميم',
     genderOptions: {
       all: 'الكل',
       women: 'الفتيات والنساء',
@@ -461,19 +547,7 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     itemFilterLabel: 'Pièce',
     genderFilterLabel: 'Genre',
     ageFilterLabel: 'Âge',
-    genderOptions: {
-      all: 'Tout',
-      women: 'Filles & Femmes',
-      men: 'Garçons & Hommes',
-      unisex: 'Unisexe',
-    },
-    ageOptions: {
-      all: 'Tous âges',
-      kids_teens: 'Enfants & Ados',
-      young_adults: 'Jeunes adultes',
-      adults: 'Adultes',
-      seniors: 'Seniors',
-    },
+    sectionFilterLabel: 'Section',
     addToCart: 'Ajouter au panier',
     yourCart: 'Votre panier',
     close: 'Fermer',
@@ -505,19 +579,7 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     itemFilterLabel: 'Artikel',
     genderFilterLabel: 'Geschlecht',
     ageFilterLabel: 'Altersgruppe',
-    genderOptions: {
-      all: 'Alle',
-      women: 'Mädchen & Frauen',
-      men: 'Jungen & Männer',
-      unisex: 'Unisex',
-    },
-    ageOptions: {
-      all: 'Alle Alter',
-      kids_teens: 'Kinder & Teens',
-      young_adults: 'Junge Erwachsene',
-      adults: 'Erwachsene',
-      seniors: 'Senioren',
-    },
+    sectionFilterLabel: 'Rubrik',
     addToCart: 'In den Warenkorb',
     yourCart: 'Ihr Warenkorb',
     close: 'Schließen',
@@ -600,8 +662,9 @@ const DEFAULT_SUBCATEGORIES_BY_TYPE: Record<string, string[]> = {
 type StoreDesign = Design & {
   category: string;
   subcategory?: string;
-  gender?: Exclude<GenderFilter, 'all'>;
+  gender?: AudienceKey;
   ageGroup?: Exclude<AgeFilter, 'all'>;
+  section?: string;
   preview_url: string;
   mockup_urls?: string[];
   file_size_bytes?: number;
@@ -627,6 +690,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'T-Shirts',
     gender: 'women',
     ageGroup: 'young_adults',
+    section: 'Healthcare & Nurses',
     niche: 'T-Shirts',
     price_cents: 699,
     preview_url: '/apparel.jpg',
@@ -653,6 +717,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'Hoodies',
     gender: 'unisex',
     ageGroup: 'young_adults',
+    section: 'Fall & Winter Season',
     niche: 'Hoodies',
     price_cents: 799,
     preview_url: '/apparel.jpg',
@@ -679,6 +744,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'Caps',
     gender: 'men',
     ageGroup: 'adults',
+    section: 'Streetwear & Urban Culture',
     niche: 'Caps',
     price_cents: 599,
     preview_url: '/apparel.jpg',
@@ -705,6 +771,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'Habit Tracker',
     gender: 'unisex',
     ageGroup: 'adults',
+    section: 'Mindset & Discipline',
     niche: 'Habit Tracker',
     price_cents: 899,
     preview_url: '/planners.jpeg',
@@ -731,6 +798,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'Botanical',
     gender: 'women',
     ageGroup: 'seniors',
+    section: 'Floral & Botanical',
     niche: 'Botanical',
     price_cents: 799,
     preview_url: '/cat-wall-art.jpeg',
@@ -757,6 +825,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'Stories',
     gender: 'unisex',
     ageGroup: 'kids_teens',
+    section: 'Animals & Pets',
     niche: 'Stories',
     price_cents: 999,
     preview_url: '/ebooks.jpeg',
@@ -801,6 +870,22 @@ const INITIAL_REVIEWS: OwnerReviewItem[] = [
     created_at: '2026-12-21T10:00:00.000Z',
   },
 ];
+
+function getSectionsForFilters(gender: GenderFilter, age: AgeFilter): string[] {
+  if (age === 'seniors') {
+    return [...SENIOR_SECTIONS];
+  }
+  if (gender === 'women' || gender === 'men' || gender === 'unisex') {
+    return [...SECTIONS_BY_AUDIENCE[gender]];
+  }
+  return Array.from(
+    new Set([
+      ...SECTIONS_BY_AUDIENCE.women,
+      ...SECTIONS_BY_AUDIENCE.men,
+      ...SENIOR_SECTIONS,
+    ])
+  );
+}
 
 function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return '0 kb';
@@ -915,6 +1000,7 @@ export default function App() {
   const [selectedSubcategoryFilter, setSelectedSubcategoryFilter] = useState<string | null>(null);
   const [selectedGenderFilter, setSelectedGenderFilter] = useState<GenderFilter>('all');
   const [selectedAgeFilter, setSelectedAgeFilter] = useState<AgeFilter>('all');
+  const [selectedSectionFilter, setSelectedSectionFilter] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<CategoryTab>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -942,8 +1028,9 @@ export default function App() {
   const [mockupUrls, setMockupUrls] = useState<string[]>([]);
   const [newDigitalType, setNewDigitalType] = useState('Designs');
   const [newSubcategory, setNewSubcategory] = useState<string>(DESIGN_SUBCATEGORIES[0]);
-  const [newGender, setNewGender] = useState<Exclude<GenderFilter, 'all'>>('unisex');
+  const [newGender, setNewGender] = useState<AudienceKey>('women');
   const [newAgeGroup, setNewAgeGroup] = useState<Exclude<AgeFilter, 'all'>>('young_adults');
+  const [newSection, setNewSection] = useState<string>(SECTIONS_BY_AUDIENCE.women[0]);
 
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
@@ -1027,6 +1114,16 @@ export default function App() {
     [subcategoriesByType, newDigitalType]
   );
 
+  const uploadSections = useMemo(
+    () => getSectionsForFilters(newGender, newAgeGroup),
+    [newGender, newAgeGroup]
+  );
+
+  const availableSections = useMemo(
+    () => getSectionsForFilters(selectedGenderFilter, selectedAgeFilter),
+    [selectedGenderFilter, selectedAgeFilter]
+  );
+
   const isOwnerLink = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('owner') === '1';
@@ -1102,6 +1199,7 @@ export default function App() {
       setSelectedSubcategoryFilter(null);
       setSelectedGenderFilter('all');
       setSelectedAgeFilter('all');
+      setSelectedSectionFilter(null);
       setActiveTab('all');
       setCurrentPage(1);
       setActiveQuery('');
@@ -1120,6 +1218,7 @@ export default function App() {
     setSelectedSubcategoryFilter(null);
     setSelectedGenderFilter('all');
     setSelectedAgeFilter('all');
+    setSelectedSectionFilter(null);
     setActiveTab(tab);
     setCurrentPage(1);
     setActiveQuery('');
@@ -1137,6 +1236,7 @@ export default function App() {
     setSelectedSubcategoryFilter(null);
     setSelectedGenderFilter('all');
     setSelectedAgeFilter('all');
+    setSelectedSectionFilter(null);
     setActiveTab('all');
     setCurrentPage(1);
     setView('category');
@@ -1237,6 +1337,7 @@ export default function App() {
             subcategory: chosenSubcategory,
             gender: newGender,
             ageGroup: newAgeGroup,
+            section: newSection,
             preview_url: primaryPreview,
             mockup_urls: mockupUrls.length ? mockupUrls : [primaryPreview],
             file_size_bytes: uploadedFile.size,
@@ -1284,6 +1385,9 @@ export default function App() {
           : item.gender === selectedGenderFilter || item.gender === 'unisex';
       const matchesAge =
         selectedAgeFilter === 'all' ? true : item.ageGroup === selectedAgeFilter;
+      const matchesSection = selectedSectionFilter
+        ? item.section === selectedSectionFilter
+        : true;
       const q = activeQuery.trim().toLowerCase();
       const matchesQuery = q
         ? [
@@ -1291,6 +1395,7 @@ export default function App() {
             item.description,
             item.category,
             item.subcategory ?? '',
+            item.section ?? '',
             ...(item.tags ?? []),
           ]
             .join(' ')
@@ -1308,6 +1413,7 @@ export default function App() {
         matchesSubcategory &&
         matchesGender &&
         matchesAge &&
+        matchesSection &&
         matchesQuery &&
         matchesTab
       );
@@ -1318,6 +1424,7 @@ export default function App() {
     selectedSubcategoryFilter,
     selectedGenderFilter,
     selectedAgeFilter,
+    selectedSectionFilter,
     activeQuery,
     activeTab,
   ]);
@@ -1483,6 +1590,7 @@ export default function App() {
                 {selectedSubcategoryFilter
                   ? ` • ${t.subcategories[selectedSubcategoryFilter] ?? selectedSubcategoryFilter}`
                   : ''}
+                {selectedSectionFilter ? ` • ${selectedSectionFilter}` : ''}
               </h1>
             </div>
 
@@ -1499,6 +1607,7 @@ export default function App() {
                       setSelectedSubcategoryFilter(null);
                       setSelectedGenderFilter('all');
                       setSelectedAgeFilter('all');
+                      setSelectedSectionFilter(null);
                       setCurrentPage(1);
                     }}
                     className="inline-flex items-center gap-1 rounded-full border border-[#2D241E] bg-[#FAF5EB] px-2.5 py-1 text-[11px] font-extrabold"
@@ -1555,6 +1664,7 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           setSelectedGenderFilter(g);
+                          setSelectedSectionFilter(null);
                           setCurrentPage(1);
                         }}
                         className={`rounded-xl border-2 border-[#2D241E] px-3 py-1.5 text-start text-xs font-extrabold ${
@@ -1578,6 +1688,7 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           setSelectedAgeFilter(age);
+                          setSelectedSectionFilter(null);
                           setCurrentPage(1);
                         }}
                         className={`rounded-xl border-2 border-[#2D241E] px-3 py-1.5 text-start text-xs font-extrabold ${
@@ -1590,6 +1701,25 @@ export default function App() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-black text-[#C6613A]">{t.sectionFilterLabel}</p>
+                  <select
+                    value={selectedSectionFilter ?? ''}
+                    onChange={(e) => {
+                      setSelectedSectionFilter(e.target.value || null);
+                      setCurrentPage(1);
+                    }}
+                    className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-xs font-bold"
+                  >
+                    <option value="">{t.allFilter}</option>
+                    {availableSections.map((sec) => (
+                      <option key={sec} value={sec}>
+                        {sec}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </aside>
 
@@ -1628,6 +1758,7 @@ export default function App() {
                               {item.gender ? t.genderOptions[item.gender] : ''}
                               {item.gender && item.ageGroup ? ' • ' : ''}
                               {item.ageGroup ? t.ageOptions[item.ageGroup] : ''}
+                              {item.section ? ` • ${item.section}` : ''}
                             </p>
                             <p className="mt-1 text-xs text-[#2D241E]/75">
                               {formatFileSize(item.file_size_bytes)}
@@ -1776,16 +1907,19 @@ export default function App() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label className="mb-1 block text-xs font-black">
                         {t.genderFilterLabel}
                       </label>
                       <select
                         value={newGender}
-                        onChange={(e) =>
-                          setNewGender(e.target.value as Exclude<GenderFilter, 'all'>)
-                        }
+                        onChange={(e) => {
+                          const nextGender = e.target.value as AudienceKey;
+                          setNewGender(nextGender);
+                          const nextSecs = getSectionsForFilters(nextGender, newAgeGroup);
+                          setNewSection(nextSecs[0] ?? '');
+                        }}
                         className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
                       >
                         <option value="women">{t.genderOptions.women}</option>
@@ -1800,15 +1934,35 @@ export default function App() {
                       </label>
                       <select
                         value={newAgeGroup}
-                        onChange={(e) =>
-                          setNewAgeGroup(e.target.value as Exclude<AgeFilter, 'all'>)
-                        }
+                        onChange={(e) => {
+                          const nextAge = e.target.value as Exclude<AgeFilter, 'all'>;
+                          setNewAgeGroup(nextAge);
+                          const nextSecs = getSectionsForFilters(newGender, nextAge);
+                          setNewSection(nextSecs[0] ?? '');
+                        }}
                         className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
                       >
                         <option value="kids_teens">{t.ageOptions.kids_teens}</option>
                         <option value="young_adults">{t.ageOptions.young_adults}</option>
                         <option value="adults">{t.ageOptions.adults}</option>
                         <option value="seniors">{t.ageOptions.seniors}</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-black">
+                        {t.sectionFilterLabel}
+                      </label>
+                      <select
+                        value={newSection}
+                        onChange={(e) => setNewSection(e.target.value)}
+                        className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
+                      >
+                        {uploadSections.map((sec) => (
+                          <option key={sec} value={sec}>
+                            {sec}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -1999,6 +2153,7 @@ export default function App() {
                         <p className="text-xs font-bold text-[#2D241E]/70">
                           {item.category}
                           {item.subcategory ? ` / ${item.subcategory}` : ''}
+                          {item.section ? ` • ${item.section}` : ''}
                         </p>
                       </div>
                     </div>
