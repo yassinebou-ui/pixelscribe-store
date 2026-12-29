@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 
 export type CheckoutLang = 'ar' | 'en' | 'fr' | 'de';
 
@@ -14,6 +14,7 @@ export type PayPalButtonLabels = {
   capturing: string;
   captureFailed: string;
   sdkLoadFailed: string;
+  retry: string;
 };
 
 type PayPalCheckoutButtonProps = {
@@ -87,6 +88,7 @@ const DEFAULT_LABELS_BY_LANG: Record<CheckoutLang, PayPalButtonLabels> = {
     capturing: 'جاري تأكيد الدفع...',
     captureFailed: 'تعذر إتمام الدفع عبر PayPal.',
     sdkLoadFailed: 'فشل تحميل سكربت PayPal.',
+    retry: 'إعادة المحاولة',
   },
   en: {
     missingClientId: 'Add VITE_PAYPAL_CLIENT_ID to your environment to enable PayPal.',
@@ -94,6 +96,7 @@ const DEFAULT_LABELS_BY_LANG: Record<CheckoutLang, PayPalButtonLabels> = {
     capturing: 'Confirming payment...',
     captureFailed: 'Unable to complete PayPal checkout.',
     sdkLoadFailed: 'Failed to load PayPal SDK.',
+    retry: 'Retry',
   },
   fr: {
     missingClientId: 'Ajoutez VITE_PAYPAL_CLIENT_ID dans votre environnement pour activer PayPal.',
@@ -101,6 +104,7 @@ const DEFAULT_LABELS_BY_LANG: Record<CheckoutLang, PayPalButtonLabels> = {
     capturing: 'Confirmation du paiement...',
     captureFailed: 'Impossible de finaliser le paiement PayPal.',
     sdkLoadFailed: 'Échec du chargement du SDK PayPal.',
+    retry: 'Réessayer',
   },
   de: {
     missingClientId: 'Fügen Sie VITE_PAYPAL_CLIENT_ID in Ihrer Umgebung hinzu, um PayPal zu aktivieren.',
@@ -108,18 +112,24 @@ const DEFAULT_LABELS_BY_LANG: Record<CheckoutLang, PayPalButtonLabels> = {
     capturing: 'Zahlung wird bestätigt...',
     captureFailed: 'PayPal-Zahlung konnte nicht abgeschlossen werden.',
     sdkLoadFailed: 'PayPal-SDK konnte nicht geladen werden.',
+    retry: 'Erneut versuchen',
   },
 };
 
 const SCRIPT_ATTR = 'data-nahtas-paypal-sdk';
+const sdkPromises = new Map<string, Promise<PayPalNamespace>>();
 
 function loadPayPalSdk(
   clientId: string,
   currency: string,
   locale: string
 ): Promise<PayPalNamespace> {
-  return new Promise((resolve, reject) => {
-    const scriptId = `paypal-js-sdk-${locale}-${currency}`;
+  const cacheKey = `${clientId}::${currency}::${locale}`;
+  const cached = sdkPromises.get(cacheKey);
+  if (cached) return cached;
+
+  const scriptId = `paypal-js-sdk-${locale}-${currency}`;
+  const promise = new Promise<PayPalNamespace>((resolve, reject) => {
     const existing = document.getElementById(scriptId) as HTMLScriptElement | null;
 
     if (existing && existing.dataset.loaded === 'true' && window.paypal) {
@@ -127,25 +137,18 @@ function loadPayPalSdk(
       return;
     }
 
-    document
-      .querySelectorAll(`script[${SCRIPT_ATTR}="true"]`)
-      .forEach((node) => {
-        if (node.id !== scriptId) node.remove();
-      });
+    const onReady = () => {
+      if (window.paypal) resolve(window.paypal);
+      else reject(new Error('PayPal SDK unavailable'));
+    };
 
     if (existing) {
-      existing.addEventListener(
-        'load',
-        () => (window.paypal ? resolve(window.paypal) : reject(new Error('PayPal SDK unavailable'))),
-        { once: true }
-      );
+      existing.addEventListener('load', onReady, { once: true });
       existing.addEventListener('error', () => reject(new Error('PayPal SDK load failed')), {
         once: true,
       });
       return;
     }
-
-    delete window.paypal;
 
     const script = document.createElement('script');
     script.id = scriptId;
@@ -158,12 +161,17 @@ function loadPayPalSdk(
     )}&intent=capture`;
     script.onload = () => {
       script.dataset.loaded = 'true';
-      if (window.paypal) resolve(window.paypal);
-      else reject(new Error('PayPal SDK unavailable'));
+      onReady();
     };
     script.onerror = () => reject(new Error('PayPal SDK load failed'));
     document.head.appendChild(script);
+  }).catch((err) => {
+    sdkPromises.delete(cacheKey);
+    throw err;
   });
+
+  sdkPromises.set(cacheKey, promise);
+  return promise;
 }
 
 export default function PayPalCheckoutButton({
@@ -178,6 +186,7 @@ export default function PayPalCheckoutButton({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onSuccessRef = useRef(onSuccess);
   const onErrorRef = useRef(onError);
+  const amountRef = useRef('0.00');
 
   onSuccessRef.current = onSuccess;
   onErrorRef.current = onError;
@@ -185,14 +194,27 @@ export default function PayPalCheckoutButton({
   const [sdkError, setSdkError] = useState('');
   const [loading, setLoading] = useState(true);
   const [capturing, setCapturing] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   const clientId = (import.meta.env.VITE_PAYPAL_CLIENT_ID as string | undefined)?.trim() || '';
   const amountValue = (Math.max(1, totalCents) / 100).toFixed(2);
+  amountRef.current = amountValue;
+
   const locale = LOCALE_BY_LANG[lang] ?? 'en_US';
-  const resolvedLabels: PayPalButtonLabels = {
-    ...DEFAULT_LABELS_BY_LANG[lang],
-    ...labels,
-  };
+  const baseLabels = DEFAULT_LABELS_BY_LANG[lang] ?? DEFAULT_LABELS_BY_LANG.en;
+  const missingClientIdText = labels?.missingClientId ?? baseLabels.missingClientId;
+  const loadingText = labels?.loading ?? baseLabels.loading;
+  const capturingText = labels?.capturing ?? baseLabels.capturing;
+  const captureFailedText = labels?.captureFailed ?? baseLabels.captureFailed;
+  const sdkLoadFailedText = labels?.sdkLoadFailed ?? baseLabels.sdkLoadFailed;
+  const retryText = labels?.retry ?? baseLabels.retry;
+
+  const triggerRetry = useCallback(() => {
+    sdkPromises.clear();
+    setSdkError('');
+    setLoading(true);
+    setRetryCount((c) => c + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -204,7 +226,7 @@ export default function PayPalCheckoutButton({
     }
 
     if (!clientId) {
-      setSdkError(resolvedLabels.missingClientId);
+      setSdkError(missingClientIdText);
       setLoading(false);
       return;
     }
@@ -230,7 +252,7 @@ export default function PayPalCheckoutButton({
                 {
                   amount: {
                     currency_code: currency,
-                    value: amountValue,
+                    value: amountRef.current,
                   },
                 },
               ],
@@ -253,8 +275,8 @@ export default function PayPalCheckoutButton({
           onError: (err) => {
             if (cancelled) return;
             setCapturing(false);
-            setSdkError(resolvedLabels.captureFailed);
-            onErrorRef.current?.(resolvedLabels.captureFailed);
+            setSdkError(captureFailedText);
+            onErrorRef.current?.(captureFailedText);
             console.error(err);
           },
         });
@@ -263,8 +285,8 @@ export default function PayPalCheckoutButton({
       })
       .catch(() => {
         if (cancelled) return;
-        setSdkError(resolvedLabels.sdkLoadFailed);
-        onErrorRef.current?.(resolvedLabels.sdkLoadFailed);
+        setSdkError(sdkLoadFailedText);
+        onErrorRef.current?.(sdkLoadFailedText);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -277,21 +299,30 @@ export default function PayPalCheckoutButton({
       }
     };
   }, [
-    amountValue,
+    captureFailedText,
     clientId,
     currency,
     disabled,
     locale,
-    resolvedLabels.captureFailed,
-    resolvedLabels.missingClientId,
-    resolvedLabels.sdkLoadFailed,
+    missingClientIdText,
+    retryCount,
+    sdkLoadFailedText,
     totalCents,
   ]);
 
   if (sdkError) {
     return (
-      <div className="rounded-2xl border-2 border-[#2D241E] bg-white p-3 text-xs font-bold text-[#C6613A]">
-        {sdkError}
+      <div className="space-y-2 rounded-2xl border-2 border-[#2D241E] bg-white p-3 text-xs font-bold text-[#C6613A]">
+        <p>{sdkError}</p>
+        {clientId && (
+          <button
+            type="button"
+            onClick={triggerRetry}
+            className="rounded-full border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-1 text-xs font-black text-[#2D241E]"
+          >
+            {retryText}
+          </button>
+        )}
       </div>
     );
   }
@@ -300,7 +331,7 @@ export default function PayPalCheckoutButton({
     <div className="space-y-2">
       {(loading || capturing) && (
         <p className="text-center text-xs font-bold text-[#2D241E]/70">
-          {capturing ? resolvedLabels.capturing : resolvedLabels.loading}
+          {capturing ? capturingText : loadingText}
         </p>
       )}
       <div
