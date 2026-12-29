@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, FormEvent, ChangeEvent } from 'react';
+import { useEffect, useMemo, useState, useCallback, FormEvent, ChangeEvent } from 'react';
 import Header, { AppView, Lang } from './components/Header';
+import PayPalCheckoutButton, { PayPalOrderDetails } from './components/PayPalCheckoutButton';
 // @ts-expect-error MockupGenerator is a JSX component
 import MockupGenerator from './components/MockupGenerator';
 import { CartLine, Design, SITE_URL } from './types';
@@ -8,6 +9,7 @@ import {
   OwnerOrderSummary,
   OwnerReviewItem,
 } from './services/ownerService';
+import { recordPayPalOrder, listLocalOrders } from './services/ordersService';
 import {
   Search,
   ArrowLeft,
@@ -52,6 +54,18 @@ type ProductDisclosureAnswers = {
   howCreated: string;
 };
 
+type CheckoutTranslation = {
+  successTitle: string;
+  orderRef: string;
+  errorPrefix: string;
+  syncNote: string;
+  loading: string;
+  capturing: string;
+  captureFailed: string;
+  sdkLoadFailed: string;
+  missingClientId: string;
+};
+
 type Translation = {
   banner: string;
   homeNav: string;
@@ -81,6 +95,7 @@ type Translation = {
   total: string;
   prevPage: string;
   nextPage: string;
+  checkout: CheckoutTranslation;
   ownerLogin: {
     title: string;
     subtitle: string;
@@ -174,6 +189,17 @@ const BASE_TRANSLATION: Translation = {
   total: 'Total',
   prevPage: 'Prev',
   nextPage: 'Next',
+  checkout: {
+    successTitle: 'Payment confirmed via PayPal.',
+    orderRef: 'Order ID',
+    errorPrefix: 'Checkout error',
+    syncNote: 'Saved locally (Supabase sync pending).',
+    loading: 'Loading PayPal...',
+    capturing: 'Confirming payment...',
+    captureFailed: 'Unable to complete PayPal checkout.',
+    sdkLoadFailed: 'Failed to load PayPal SDK.',
+    missingClientId: 'Add VITE_PAYPAL_CLIENT_ID to your environment to enable PayPal.',
+  },
   ownerLogin: {
     title: 'NAHTAS Owner Access',
     subtitle: 'Enter your email and password to open the dashboard',
@@ -272,6 +298,17 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     total: 'المجموع',
     prevPage: 'السابق',
     nextPage: 'التالي',
+    checkout: {
+      successTitle: 'تم تأكيد الدفع عبر PayPal.',
+      orderRef: 'رقم الطلب',
+      errorPrefix: 'خطأ في الدفع',
+      syncNote: 'تم الحفظ محلياً (بانتظار مزامنة Supabase).',
+      loading: 'جاري تحميل PayPal...',
+      capturing: 'جاري تأكيد الدفع...',
+      captureFailed: 'تعذر إتمام الدفع عبر PayPal.',
+      sdkLoadFailed: 'فشل تحميل سكربت PayPal.',
+      missingClientId: 'أضف VITE_PAYPAL_CLIENT_ID في ملف البيئة لتفعيل زر PayPal.',
+    },
     ownerLogin: {
       ...BASE_TRANSLATION.ownerLogin,
       subtitle: 'أدخل البريد وكلمة السر لفتح لوحة التحكم',
@@ -353,6 +390,17 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     close: 'Fermer',
     emptyCart: 'Votre panier est vide.',
     total: 'Total',
+    checkout: {
+      successTitle: 'Paiement confirmé via PayPal.',
+      orderRef: 'Référence',
+      errorPrefix: 'Erreur de paiement',
+      syncNote: 'Enregistré localement (synchronisation Supabase en attente).',
+      loading: 'Chargement de PayPal...',
+      capturing: 'Confirmation du paiement...',
+      captureFailed: 'Impossible de finaliser le paiement PayPal.',
+      sdkLoadFailed: 'Échec du chargement du SDK PayPal.',
+      missingClientId: 'Ajoutez VITE_PAYPAL_CLIENT_ID dans votre environnement pour activer PayPal.',
+    },
   },
   de: {
     ...BASE_TRANSLATION,
@@ -367,6 +415,17 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     close: 'Schließen',
     emptyCart: 'Ihr Warenkorb ist leer.',
     total: 'Gesamt',
+    checkout: {
+      successTitle: 'Zahlung über PayPal bestätigt.',
+      orderRef: 'Bestell-ID',
+      errorPrefix: 'Zahlungsfehler',
+      syncNote: 'Lokal gespeichert (Supabase-Sync ausstehend).',
+      loading: 'PayPal wird geladen...',
+      capturing: 'Zahlung wird bestätigt...',
+      captureFailed: 'PayPal-Zahlung konnte nicht abgeschlossen werden.',
+      sdkLoadFailed: 'PayPal-SDK konnte nicht geladen werden.',
+      missingClientId: 'Fügen Sie VITE_PAYPAL_CLIENT_ID in Ihrer Umgebung hinzu, um PayPal zu aktivieren.',
+    },
   },
 };
 
@@ -571,6 +630,36 @@ const INITIAL_REVIEWS: OwnerReviewItem[] = [
   },
 ];
 
+function WatermarkOverlay({
+  logoSrc = '/nahtas-logo.png',
+  opacity = 0.22,
+  tileSize = 135,
+  angleDeg = -28,
+}: {
+  logoSrc?: string;
+  opacity?: number;
+  tileSize?: number;
+  angleDeg?: number;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+    >
+      <div
+        className="absolute -inset-[60%] h-[220%] w-[220%]"
+        style={{
+          opacity,
+          transform: `rotate(${angleDeg}deg)`,
+          backgroundImage: `url("${logoSrc}")`,
+          backgroundRepeat: 'repeat',
+          backgroundSize: `${tileSize}px auto`,
+        }}
+      />
+    </div>
+  );
+}
+
 function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return '0 kb';
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} kb`;
@@ -656,7 +745,19 @@ export default function App() {
   }, []);
 
   const [designs, setDesigns] = useState<StoreDesign[]>(INITIAL_DESIGNS);
-  const [orders] = useState<OwnerOrderDetailed[]>(INITIAL_ORDERS);
+  const [orders, setOrders] = useState<OwnerOrderDetailed[]>(() => {
+    const local = listLocalOrders().map((o) => ({
+      id: o.id,
+      customer_email: o.customer_email ?? 'paypal-buyer@nahtas.store',
+      product_title: o.items_summary,
+      quantity: 1,
+      total_cents: o.total_cents,
+      status: o.status,
+      created_at: o.created_at,
+      items_count: 1,
+    }));
+    return [...local, ...INITIAL_ORDERS];
+  });
   const [reviews] = useState<OwnerReviewItem[]>(INITIAL_REVIEWS);
 
   const [view, setView] = useState<AppView>('home');
@@ -675,6 +776,8 @@ export default function App() {
     }
   });
   const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutNotice, setCheckoutNotice] = useState('');
+  const [checkoutError, setCheckoutError] = useState('');
 
   const [ownerUnlocked, setOwnerUnlocked] = useState<boolean>(
     () => ownerService.getSession().unlocked
@@ -708,6 +811,57 @@ export default function App() {
 
   const [ownerNotice, setOwnerNotice] = useState('');
   const [uploadMode, setUploadMode] = useState<'product' | 'mockup'>('product');
+
+  const cartTotalCents = useMemo(
+    () => cart.reduce((sum, l) => sum + l.qty * l.design.price_cents, 0),
+    [cart]
+  );
+
+  const handlePayPalSuccess = useCallback(
+    async (details: PayPalOrderDetails) => {
+      setCheckoutError('');
+      const summary = cart
+        .map((line) => `${line.design.title} x${line.qty}`)
+        .join(', ');
+
+      const result = await recordPayPalOrder({
+        paypalOrderId: details.paypalOrderId,
+        customerEmail: details.payerEmail,
+        itemsSummary: summary || 'NAHTAS Digital Order',
+        totalCents: cartTotalCents,
+        currency: 'USD',
+        lang,
+      });
+
+      setOrders((prev) => [
+        {
+          id: result.order.id,
+          customer_email: result.order.customer_email ?? 'paypal-buyer@nahtas.store',
+          product_title: result.order.items_summary,
+          quantity: cart.reduce((acc, l) => acc + l.qty, 0) || 1,
+          total_cents: result.order.total_cents,
+          status: 'paid',
+          created_at: result.order.created_at,
+          items_count: cart.reduce((acc, l) => acc + l.qty, 0) || 1,
+        },
+        ...prev,
+      ]);
+
+      setCart([]);
+      const syncSuffix = result.syncedToSupabase ? '' : ` (${t.checkout.syncNote})`;
+      setCheckoutNotice(
+        `${t.checkout.successTitle} ${t.checkout.orderRef}: ${details.paypalOrderId}${syncSuffix}`
+      );
+    },
+    [cart, cartTotalCents, lang, t.checkout.orderRef, t.checkout.successTitle, t.checkout.syncNote]
+  );
+
+  const handlePayPalError = useCallback(
+    (message: string) => {
+      setCheckoutError(`${t.checkout.errorPrefix}: ${message}`);
+    },
+    [t.checkout.errorPrefix]
+  );
 
   const activeTypeConfig = useMemo(
     () => digitalTypes.find((d) => d.id === newDigitalType) ?? digitalTypes[0],
@@ -1170,12 +1324,15 @@ export default function App() {
                         className="flex flex-col justify-between rounded-3xl border-2 border-[#2D241E] bg-white p-4 shadow-[4px_4px_0px_#2D241E]"
                       >
                         <div>
-                          <div className="aspect-[4/3] overflow-hidden rounded-2xl border-2 border-[#2D241E] bg-[#FAF5EB]">
+                          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-[#2D241E] bg-[#FAF5EB]">
                             <img
                               src={item.preview_url || item.image_url}
                               alt={item.title}
+                              draggable={false}
+                              onContextMenu={(e) => e.preventDefault()}
                               className="h-full w-full object-cover"
                             />
+                            <WatermarkOverlay logoSrc="/nahtas-logo.png" opacity={0.22} tileSize={135} />
                           </div>
                           <p className="mt-3 text-[11px] font-extrabold text-[#C6613A]">
                             {item.category}
@@ -1194,6 +1351,8 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => {
+                              setCheckoutNotice('');
+                              setCheckoutError('');
                               setCart((prev) => {
                                 const existing = prev.find((l) => l.design.id === item.id);
                                 if (existing) {
@@ -1645,16 +1804,31 @@ export default function App() {
               </div>
             </div>
 
-            <div className="border-t-2 border-[#2D241E] pt-4">
+            <div className="space-y-3 border-t-2 border-[#2D241E] pt-4">
               <div className="flex items-center justify-between text-base font-black">
                 <span>{t.total}</span>
-                <span>
-                  $
-                  {(
-                    cart.reduce((sum, l) => sum + l.qty * l.design.price_cents, 0) / 100
-                  ).toFixed(2)}
-                </span>
+                <span>${(cartTotalCents / 100).toFixed(2)}</span>
               </div>
+
+              {checkoutNotice && (
+                <p className="rounded-xl border border-[#2D241E] bg-[#CE9E6E]/35 p-2.5 text-xs font-extrabold">
+                  {checkoutNotice}
+                </p>
+              )}
+
+              {checkoutError && (
+                <p className="rounded-xl border border-[#C6613A] bg-white p-2.5 text-xs font-extrabold text-[#C6613A]">
+                  {checkoutError}
+                </p>
+              )}
+
+              {cart.length > 0 && (
+                <PayPalCheckoutButton
+                  totalCents={cartTotalCents}
+                  onSuccess={handlePayPalSuccess}
+                  onError={handlePayPalError}
+                />
+              )}
             </div>
           </div>
         </div>
