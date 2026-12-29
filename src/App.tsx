@@ -3,6 +3,7 @@ import Header, { AppView, Lang } from './components/Header';
 import PayPalCheckoutButton, { PayPalOrderDetails } from './components/PayPalCheckoutButton';
 // @ts-expect-error MockupGenerator is a JSX component
 import MockupGenerator from './components/MockupGenerator';
+import Watermark from './components/Watermark';
 import { CartLine, Design, SITE_URL } from './types';
 import {
   ownerService,
@@ -27,7 +28,7 @@ import {
 const STORAGE_KEY = 'nahtas_cart_v1';
 const LANG_KEY = 'nahtas_lang_v1';
 const DIGITAL_TYPES_KEY = 'nahtas_digital_types_v2';
-const SUBCATEGORIES_KEY = 'nahtas_subcategories_v2';
+const SUBCATEGORIES_KEY = 'nahtas_subcategories_v3';
 const ITEMS_PER_PAGE = 4;
 
 type CategoryTab = 'all' | 'bestsellers' | 'bundles';
@@ -84,6 +85,7 @@ type Translation = {
   browseTitle: string;
   noProducts: string;
   backHome: string;
+  allFilter: string;
   allTab: string;
   bestsellers: string;
   bundlesSection: string;
@@ -157,6 +159,7 @@ type Translation = {
     totalUnitsSold: string;
   };
   categories: Record<string, { label: string; subtitle: string }>;
+  subcategories: Record<string, string>;
 };
 
 const BASE_TRANSLATION: Translation = {
@@ -173,11 +176,12 @@ const BASE_TRANSLATION: Translation = {
   heroTitle: 'NAHTAS Digital Studio',
   aboutText:
     'NAHTAS specializes in high-resolution transparent PNG files (5000x5500 px, 300 DPI), planners, wall art, and eBooks (including stories) with watermarked previews.',
-  searchPlaceholder: 'Search digital products (e.g., Wall Art, eBooks, Stories...)',
+  searchPlaceholder: 'Search digital products (e.g., T-Shirts, Hoodies, Caps, Wall Art...)',
   searchBtn: 'Search',
   browseTitle: 'Browse by Digital Product Type',
   noProducts: 'No matching products found yet.',
   backHome: 'Back to Home',
+  allFilter: 'All',
   allTab: 'ALL PRODUCTS',
   bestsellers: 'BESTSELLERS',
   bundlesSection: 'BUNDLES',
@@ -261,10 +265,19 @@ const BASE_TRANSLATION: Translation = {
     totalUnitsSold: 'Total Units Sold',
   },
   categories: {
-    Designs: { label: 'Designs', subtitle: 'Digital PNG artwork files' },
+    Designs: { label: 'Designs', subtitle: 'T-Shirts, Hoodies & Caps PNG artwork' },
     Planners: { label: 'Planners', subtitle: 'Printable planners' },
     'Wall Art': { label: 'Wall Art', subtitle: 'Printable wall art & posters' },
     eBooks: { label: 'eBooks', subtitle: 'Digital books & stories' },
+  },
+  subcategories: {
+    'T-Shirts': 'T-Shirts',
+    Hoodies: 'Hoodies',
+    Caps: 'Caps',
+    Stories: 'Stories',
+    Guides: 'Guides',
+    Workbooks: 'Workbooks',
+    Journals: 'Journals',
   },
 };
 
@@ -282,11 +295,12 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     aboutBadge: 'نبذة عن NAHTAS',
     aboutText:
       'متجر NAHTAS متخصص في تصاميم PNG شفافة عالية الدقة (5000x5500 بكسل، 300 DPI) مع بلانرز، Wall Art، والكتب الإلكترونية (بما فيها القصص)، وجميع المعاينات محمية بعلامة مائية.',
-    searchPlaceholder: 'ابحث عن منتج رقمي (Wall Art, eBooks, Stories...)',
+    searchPlaceholder: 'ابحث عن منتج رقمي (T-Shirts, Hoodies, Caps, Wall Art...)',
     searchBtn: 'بحث',
     browseTitle: 'تصفح حسب نوع المنتج الرقمي',
     noProducts: 'لا توجد منتجات مطابقة حالياً.',
     backHome: 'العودة إلى الصفحة الرئيسية',
+    allFilter: 'الكل',
     allTab: 'كل المنتجات',
     bestsellers: 'الأكثر مبيعاً',
     bundlesSection: 'الباندلز',
@@ -371,10 +385,19 @@ const TRANSLATIONS: Record<Lang, Translation> = {
       totalUnitsSold: 'إجمالي الوحدات المباعة',
     },
     categories: {
-      Designs: { label: 'Designs', subtitle: 'Digital PNG artwork files' },
+      Designs: { label: 'Designs', subtitle: 'تصاميم القميص والهودي والكاب (PNG)' },
       Planners: { label: 'Planners', subtitle: 'Printable planners' },
       'Wall Art': { label: 'Wall Art', subtitle: 'Printable wall art & posters' },
       eBooks: { label: 'eBooks', subtitle: 'الكتب الإلكترونية والقصص' },
+    },
+    subcategories: {
+      'T-Shirts': 'تصاميم القميص (T-Shirts)',
+      Hoodies: 'تصاميم الهودي (Hoodies)',
+      Caps: 'تصاميم الكاب (Caps)',
+      Stories: 'القصص (Stories)',
+      Guides: 'أدلة',
+      Workbooks: 'دفاتر عمل',
+      Journals: 'مذكرات',
     },
   },
   fr: {
@@ -385,6 +408,7 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     dashboard: 'Tableau de bord',
     lock: 'Verrouiller',
     cart: 'Panier',
+    allFilter: 'Tout',
     addToCart: 'Ajouter au panier',
     yourCart: 'Votre panier',
     close: 'Fermer',
@@ -410,6 +434,7 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     dashboard: 'Dashboard',
     lock: 'Sperren',
     cart: 'Warenkorb',
+    allFilter: 'Alle',
     addToCart: 'In den Warenkorb',
     yourCart: 'Ihr Warenkorb',
     close: 'Schließen',
@@ -480,8 +505,10 @@ const DEFAULT_DIGITAL_TYPES: DigitalTypeOption[] = [
   },
 ];
 
+const DESIGN_SUBCATEGORIES = ['T-Shirts', 'Hoodies', 'Caps'] as const;
+
 const DEFAULT_SUBCATEGORIES_BY_TYPE: Record<string, string[]> = {
-  Designs: ['Dentistry', 'Fitness', 'Nursing', 'Pharmacy', 'Teachers'],
+  Designs: [...DESIGN_SUBCATEGORIES],
   Planners: ['Daily Planner', 'Habit Tracker', 'Meal Planner', 'Finance Planner'],
   'Wall Art': ['Minimalist', 'Botanical', 'Typography', 'Abstract'],
   eBooks: ['Stories', 'Guides', 'Workbooks', 'Journals'],
@@ -509,16 +536,16 @@ type StoreDesign = Design & {
 const INITIAL_DESIGNS: StoreDesign[] = [
   {
     id: 'demo-1',
-    title: 'Dentistry Studio PNG Graphic',
-    description: 'Dentistry Studio PNG Graphic',
+    title: 'Clinical T-Shirt PNG Graphic',
+    description: 'Transparent PNG artwork tailored for T-Shirts',
     category: 'Designs',
-    subcategory: 'Dentistry',
-    niche: 'Dentistry',
+    subcategory: 'T-Shirts',
+    niche: 'T-Shirts',
     price_cents: 699,
     preview_url: '/apparel.jpg',
     mockup_urls: ['/apparel.jpg'],
     image_url: '/apparel.jpg',
-    file_name: 'demo-1.png',
+    file_name: 'demo-tshirt.png',
     file_size_bytes: 4_850_000,
     stock_quantity: 99,
     dimensions: { mode: 'design', unit: 'in', width: '16.6', height: '18.3' },
@@ -527,9 +554,57 @@ const INITIAL_DESIGNS: StoreDesign[] = [
       whatIsIt: 'A finished product',
       howCreated: 'Created by me',
     },
-    delivery_key: 'private/designs/demo-1.png',
+    delivery_key: 'private/designs/t-shirts/demo-tshirt.png',
     created_at: '2026-01-01T00:00:00.000Z',
-    tags: ['dental', 'png', 'studio'],
+    tags: ['t-shirts', 'png', 'apparel'],
+  },
+  {
+    id: 'demo-hoodie',
+    title: 'Cozy Back-Print Hoodie PNG Graphic',
+    description: 'Transparent PNG artwork tailored for Hoodies',
+    category: 'Designs',
+    subcategory: 'Hoodies',
+    niche: 'Hoodies',
+    price_cents: 799,
+    preview_url: '/apparel.jpg',
+    mockup_urls: ['/apparel.jpg'],
+    image_url: '/apparel.jpg',
+    file_name: 'demo-hoodie.png',
+    file_size_bytes: 5_100_000,
+    stock_quantity: 99,
+    dimensions: { mode: 'design', unit: 'in', width: '15.0', height: '17.5' },
+    disclosure: {
+      whoMadeIt: 'I did',
+      whatIsIt: 'A finished product',
+      howCreated: 'Created by me',
+    },
+    delivery_key: 'private/designs/hoodies/demo-hoodie.png',
+    created_at: '2026-01-01T00:00:00.000Z',
+    tags: ['hoodies', 'png', 'apparel'],
+  },
+  {
+    id: 'demo-cap',
+    title: 'Structured Front Cap PNG Graphic',
+    description: 'Compact transparent PNG artwork tailored for Caps',
+    category: 'Designs',
+    subcategory: 'Caps',
+    niche: 'Caps',
+    price_cents: 599,
+    preview_url: '/apparel.jpg',
+    mockup_urls: ['/apparel.jpg'],
+    image_url: '/apparel.jpg',
+    file_name: 'demo-cap.png',
+    file_size_bytes: 2_400_000,
+    stock_quantity: 99,
+    dimensions: { mode: 'design', unit: 'in', width: '5.5', height: '2.5' },
+    disclosure: {
+      whoMadeIt: 'I did',
+      whatIsIt: 'A finished product',
+      howCreated: 'Created by me',
+    },
+    delivery_key: 'private/designs/caps/demo-cap.png',
+    created_at: '2026-01-01T00:00:00.000Z',
+    tags: ['caps', 'png', 'apparel'],
   },
   {
     id: 'demo-2',
@@ -610,7 +685,7 @@ const INITIAL_ORDERS: OwnerOrderDetailed[] = [
     id: 'ORD-101',
     product_id: 'demo-1',
     customer_email: 'buyer1@example.com',
-    product_title: 'Dentistry Studio PNG Graphic',
+    product_title: 'Clinical T-Shirt PNG Graphic',
     quantity: 3,
     total_cents: 2097,
     status: 'paid',
@@ -629,36 +704,6 @@ const INITIAL_REVIEWS: OwnerReviewItem[] = [
     created_at: '2026-12-21T10:00:00.000Z',
   },
 ];
-
-function WatermarkOverlay({
-  logoSrc = '/nahtas-logo.png',
-  opacity = 0.22,
-  tileSize = 135,
-  angleDeg = -28,
-}: {
-  logoSrc?: string;
-  opacity?: number;
-  tileSize?: number;
-  angleDeg?: number;
-}) {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden select-none"
-    >
-      <div
-        className="absolute -inset-[60%] h-[220%] w-[220%]"
-        style={{
-          opacity,
-          transform: `rotate(${angleDeg}deg)`,
-          backgroundImage: `url("${logoSrc}")`,
-          backgroundRepeat: 'repeat',
-          backgroundSize: `${tileSize}px auto`,
-        }}
-      />
-    </div>
-  );
-}
 
 function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return '0 kb';
@@ -695,10 +740,17 @@ function normalizeDigitalTypes(raw: DigitalTypeOption[]): DigitalTypeOption[] {
 
 function normalizeSubcategories(raw: Record<string, string[]>): Record<string, string[]> {
   const removedKeys = new Set(['Crochet', 'Cooking & Recipes', 'Recipes']);
-  const next: Record<string, string[]> = { ...DEFAULT_SUBCATEGORIES_BY_TYPE };
+  const next: Record<string, string[]> = {
+    ...DEFAULT_SUBCATEGORIES_BY_TYPE,
+    Designs: [...DESIGN_SUBCATEGORIES],
+  };
   for (const [key, value] of Object.entries(raw)) {
     if (removedKeys.has(key)) continue;
     const targetKey = key === 'Apparel PNG' ? 'Designs' : key;
+    if (targetKey === 'Designs') {
+      next.Designs = [...DESIGN_SUBCATEGORIES];
+      continue;
+    }
     next[targetKey] = [...new Set([...(next[targetKey] ?? []), ...value])];
   }
   next.eBooks = [...new Set(['Stories', ...(next.eBooks ?? [])])];
@@ -763,6 +815,7 @@ export default function App() {
   const [view, setView] = useState<AppView>('home');
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>('products');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedSubcategoryFilter, setSelectedSubcategoryFilter] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<CategoryTab>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -789,7 +842,7 @@ export default function App() {
 
   const [mockupUrls, setMockupUrls] = useState<string[]>([]);
   const [newDigitalType, setNewDigitalType] = useState('Designs');
-  const [newSubcategory, setNewSubcategory] = useState('Dentistry');
+  const [newSubcategory, setNewSubcategory] = useState<string>(DESIGN_SUBCATEGORIES[0]);
 
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
@@ -945,6 +998,7 @@ export default function App() {
   const handleNavigate = (target: AppView) => {
     if (target === 'home') {
       setSelectedCategory(null);
+      setSelectedSubcategoryFilter(null);
       setActiveTab('all');
       setCurrentPage(1);
       setActiveQuery('');
@@ -960,6 +1014,7 @@ export default function App() {
 
   const openCategory = (category: string, tab: CategoryTab = 'all') => {
     setSelectedCategory(category);
+    setSelectedSubcategoryFilter(null);
     setActiveTab(tab);
     setCurrentPage(1);
     setActiveQuery('');
@@ -974,6 +1029,7 @@ export default function App() {
     if (!q) return;
     setActiveQuery(q);
     setSelectedCategory(null);
+    setSelectedSubcategoryFilter(null);
     setActiveTab('all');
     setCurrentPage(1);
     setView('category');
@@ -1102,6 +1158,10 @@ export default function App() {
     setDashboardTab('products');
     setView('dashboard');
   };
+
+  const categorySubcategories = selectedCategory
+    ? subcategoriesByType[selectedCategory] ?? []
+    : [];
 
   return (
     <div className="min-h-screen bg-[#FAF5EB] text-[#2D241E]">
@@ -1254,22 +1314,43 @@ export default function App() {
                 {activeQuery
                   ? `"${activeQuery}"`
                   : t.categories[selectedCategory ?? '']?.label ?? selectedCategory}
+                {selectedSubcategoryFilter
+                  ? ` • ${t.subcategories[selectedSubcategoryFilter] ?? selectedSubcategoryFilter}`
+                  : ''}
               </h1>
             </div>
 
-            {selectedCategory === 'eBooks' && (
+            {categorySubcategories.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {(subcategoriesByType.eBooks ?? ['Stories']).map((sub) => (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedSubcategoryFilter(null);
+                    setCurrentPage(1);
+                  }}
+                  className={`rounded-full border-2 border-[#2D241E] px-3.5 py-1 text-xs font-extrabold ${
+                    selectedSubcategoryFilter === null
+                      ? 'bg-[#2D241E] text-[#FAF5EB]'
+                      : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/35'
+                  }`}
+                >
+                  {t.allFilter}
+                </button>
+                {categorySubcategories.map((sub) => (
                   <button
                     key={sub}
                     type="button"
                     onClick={() => {
-                      setActiveQuery(sub);
+                      setSelectedSubcategoryFilter(sub);
                       setCurrentPage(1);
                     }}
-                    className="rounded-full border-2 border-[#2D241E] bg-[#FAF5EB] px-3.5 py-1 text-xs font-extrabold hover:bg-[#CE9E6E]/35"
+                    className={`rounded-full border-2 border-[#2D241E] px-3.5 py-1 text-xs font-extrabold ${
+                      selectedSubcategoryFilter === sub
+                        ? 'bg-[#C6613A] text-[#FAF5EB]'
+                        : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/35'
+                    }`}
                   >
-                    {sub}
+                    {t.subcategories[sub] ?? sub}
                   </button>
                 ))}
               </div>
@@ -1278,6 +1359,9 @@ export default function App() {
             {(() => {
               const filtered = enrichedDesigns.filter((item) => {
                 const matchesCategory = selectedCategory ? item.category === selectedCategory : true;
+                const matchesSubcategory = selectedSubcategoryFilter
+                  ? item.subcategory === selectedSubcategoryFilter
+                  : true;
                 const q = activeQuery.trim().toLowerCase();
                 const matchesQuery = q
                   ? [
@@ -1297,7 +1381,7 @@ export default function App() {
                     : activeTab === 'bundles'
                       ? Boolean(item.isBundle)
                       : true;
-                return matchesCategory && matchesQuery && matchesTab;
+                return matchesCategory && matchesSubcategory && matchesQuery && matchesTab;
               });
 
               const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
@@ -1332,11 +1416,13 @@ export default function App() {
                               onContextMenu={(e) => e.preventDefault()}
                               className="h-full w-full object-cover"
                             />
-                            <WatermarkOverlay logoSrc="/nahtas-logo.png" opacity={0.22} tileSize={135} />
+                            <Watermark />
                           </div>
                           <p className="mt-3 text-[11px] font-extrabold text-[#C6613A]">
                             {item.category}
-                            {item.subcategory ? ` • ${item.subcategory}` : ''}
+                            {item.subcategory
+                              ? ` • ${t.subcategories[item.subcategory] ?? item.subcategory}`
+                              : ''}
                           </p>
                           <h2 className="mt-1 text-base font-black">{item.title}</h2>
                           <p className="mt-1 text-xs text-[#2D241E]/75">
@@ -1477,7 +1563,7 @@ export default function App() {
                         >
                           {availableSubcategories.map((sub) => (
                             <option key={sub} value={sub}>
-                              {sub}
+                              {t.subcategories[sub] ?? sub}
                             </option>
                           ))}
                         </select>
