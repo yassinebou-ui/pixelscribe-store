@@ -282,7 +282,7 @@ const BASE_TRANSLATION: Translation = {
   itemFilterLabel: 'Item Type',
   genderFilterLabel: 'Gender',
   ageFilterLabel: 'Age Group',
-  sectionFilterLabel: 'Design Section',
+  sectionFilterLabel: 'Design Sections',
   genderOptions: {
     all: 'All',
     women: 'Girls & Women',
@@ -420,7 +420,7 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     itemFilterLabel: 'نوع القطعة',
     genderFilterLabel: 'الجنس',
     ageFilterLabel: 'الفئة العمرية',
-    sectionFilterLabel: 'قسم التصاميم',
+    sectionFilterLabel: 'أقسام التصاميم',
     genderOptions: {
       all: 'الكل',
       women: 'الفتيات والنساء',
@@ -547,7 +547,7 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     itemFilterLabel: 'Pièce',
     genderFilterLabel: 'Genre',
     ageFilterLabel: 'Âge',
-    sectionFilterLabel: 'Section',
+    sectionFilterLabel: 'Sections',
     addToCart: 'Ajouter au panier',
     yourCart: 'Votre panier',
     close: 'Fermer',
@@ -579,7 +579,7 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     itemFilterLabel: 'Artikel',
     genderFilterLabel: 'Geschlecht',
     ageFilterLabel: 'Altersgruppe',
-    sectionFilterLabel: 'Rubrik',
+    sectionFilterLabel: 'Rubriken',
     addToCart: 'In den Warenkorb',
     yourCart: 'Ihr Warenkorb',
     close: 'Schließen',
@@ -1704,26 +1704,86 @@ export default function App() {
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-black text-[#C6613A]">{t.sectionFilterLabel}</p>
-                  <select
-                    value={selectedSectionFilter ?? ''}
-                    onChange={(e) => {
-                      setSelectedSectionFilter(e.target.value || null);
-                      setCurrentPage(1);
-                    }}
-                    className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-xs font-bold"
-                  >
-                    <option value="">{t.allFilter}</option>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-black text-[#C6613A]">{t.sectionFilterLabel}</p>
+                    <span className="text-[11px] font-bold text-[#2D241E]/60">
+                      {availableSections.length}
+                    </span>
+                  </div>
+                  <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedSectionFilter(null);
+                        setCurrentPage(1);
+                      }}
+                      className={`w-full rounded-xl border px-3 py-1.5 text-start text-xs font-extrabold ${
+                        selectedSectionFilter === null
+                          ? 'border-[#2D241E] bg-[#2D241E] text-[#FAF5EB]'
+                          : 'border-[#2D241E]/30 bg-[#FAF5EB] text-[#2D241E]'
+                      }`}
+                    >
+                      {t.allFilter}
+                    </button>
                     {availableSections.map((sec) => (
-                      <option key={sec} value={sec}>
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSectionFilter(sec);
+                          setCurrentPage(1);
+                        }}
+                        className={`w-full rounded-xl border px-3 py-1.5 text-start text-xs font-bold ${
+                          selectedSectionFilter === sec
+                            ? 'border-[#2D241E] bg-[#C6613A] text-[#FAF5EB]'
+                            : 'border-[#2D241E]/25 bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/25'
+                        }`}
+                      >
                         {sec}
-                      </option>
+                      </button>
                     ))}
-                  </select>
+                  </div>
                 </div>
               </aside>
 
               <div className="space-y-6 lg:col-span-9">
+                <div className="rounded-3xl border-2 border-[#2D241E] bg-white p-4 shadow-[4px_4px_0px_#2D241E]">
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-xs font-black text-[#C6613A]">{t.sectionFilterLabel}</p>
+                    {selectedSectionFilter && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedSectionFilter(null);
+                          setCurrentPage(1);
+                        }}
+                        className="text-xs font-extrabold underline"
+                      >
+                        {t.allFilter}
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableSections.map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSectionFilter((prev) => (prev === sec ? null : sec));
+                          setCurrentPage(1);
+                        }}
+                        className={`rounded-full border px-3 py-1 text-xs font-bold ${
+                          selectedSectionFilter === sec
+                            ? 'border-[#2D241E] bg-[#C6613A] text-[#FAF5EB]'
+                            : 'border-[#2D241E]/40 bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/30'
+                        }`}
+                      >
+                        {sec}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {pageItems.length === 0 ? (
                   <div className="rounded-3xl border-2 border-[#2D241E] bg-white p-8 text-center font-bold">
                     {t.noProducts}
