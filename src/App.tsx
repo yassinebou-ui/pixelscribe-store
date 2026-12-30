@@ -29,8 +29,8 @@ import {
 
 const STORAGE_KEY = 'nahtas_cart_v1';
 const LANG_KEY = 'nahtas_lang_v1';
-const DIGITAL_TYPES_KEY = 'nahtas_digital_types_v2';
-const SUBCATEGORIES_KEY = 'nahtas_subcategories_v3';
+const DIGITAL_TYPES_KEY = 'nahtas_digital_types_v4';
+const SUBCATEGORIES_KEY = 'nahtas_subcategories_v4';
 const ITEMS_PER_PAGE = 8;
 
 type CategoryTab = 'all' | 'bestsellers' | 'bundles';
@@ -228,14 +228,21 @@ const WALL_ART_SECTIONS: readonly SectionItem[] = [
 ];
 
 const EBOOKS_SECTIONS: readonly SectionItem[] = [
-  { id: 'kids-bedtime-stories', en: 'Kids & Bedtime Stories', ar: 'قصص الأطفال والنوم' },
   { id: 'self-improvement-mindset', en: 'Self-Improvement & Mindset', ar: 'تطوير الذات والعقلية' },
   { id: 'guides-tutorials', en: 'Guides & Tutorials', ar: 'أدلة وشروحات' },
   { id: 'workbooks-journals', en: 'Workbooks & Journals', ar: 'دفاتر عمل ومذكرات' },
   { id: 'business-marketing', en: 'Business & Marketing', ar: 'الأعمال والتسويق' },
   { id: 'health-lifestyle', en: 'Health & Lifestyle', ar: 'الصحة ونمط الحياة' },
-  { id: 'fiction-short-stories', en: 'Fiction & Short Stories', ar: 'روايات وقصص قصيرة' },
   { id: 'bundles-collections', en: 'Bundles & Collections', ar: 'حزم ومجموعات' },
+];
+
+const STORIES_SECTIONS: readonly SectionItem[] = [
+  { id: 'bedtime-kids', en: 'Bedtime & Kids Stories', ar: 'قصص الأطفال والنوم' },
+  { id: 'fantasy-adventure', en: 'Fantasy & Adventure', ar: 'فانتازيا ومغامرات' },
+  { id: 'animal-fables', en: 'Animal Fables', ar: 'حكايات الحيوانات' },
+  { id: 'moral-lessons', en: 'Moral & Values', ar: 'قصص تربوية وقيم' },
+  { id: 'short-fiction', en: 'Short Fiction', ar: 'قصص قصيرة' },
+  { id: 'series-bundles', en: 'Story Bundles', ar: 'سلاسل وحزم قصصية' },
 ];
 
 const SECTIONS_BY_TYPE: Record<string, readonly SectionItem[]> = {
@@ -243,6 +250,7 @@ const SECTIONS_BY_TYPE: Record<string, readonly SectionItem[]> = {
   Planners: PLANNERS_SECTIONS,
   'Wall Art': WALL_ART_SECTIONS,
   eBooks: EBOOKS_SECTIONS,
+  Stories: STORIES_SECTIONS,
 };
 
 const SECTIONS_BY_AUDIENCE: Record<AudienceKey, readonly SectionItem[]> = {
@@ -325,8 +333,8 @@ const BASE_TRANSLATION: Translation = {
   aboutBadge: 'About NAHTAS',
   heroTitle: 'NAHTAS Digital Studio',
   aboutText:
-    'NAHTAS specializes in high-resolution transparent PNG files (5000x5500 px, 300 DPI), planners, wall art, and eBooks (including stories) with watermarked previews.',
-  searchPlaceholder: 'Search digital products (e.g., T-Shirts, Hoodies, Caps, Wall Art...)',
+    'NAHTAS specializes in high-resolution transparent PNG files (5000x5500 px, 300 DPI), planners, wall art, eBooks, and stories with watermarked previews.',
+  searchPlaceholder: 'Search digital products (e.g., T-Shirts, Hoodies, Caps, Wall Art, Stories...)',
   searchBtn: 'Search',
   browseTitle: 'Browse by Digital Product Type',
   noProducts: 'No matching products found yet.',
@@ -343,6 +351,7 @@ const BASE_TRANSLATION: Translation = {
     Planners: 'Planner Sections',
     'Wall Art': 'Wall Art Sections',
     eBooks: 'eBook Sections',
+    Stories: 'Story Sections',
   },
   genderOptions: {
     all: 'All',
@@ -443,13 +452,16 @@ const BASE_TRANSLATION: Translation = {
     Designs: { label: 'Designs', subtitle: 'T-Shirts, Hoodies & Caps PNG artwork' },
     Planners: { label: 'Planners', subtitle: 'Printable planners' },
     'Wall Art': { label: 'Wall Art', subtitle: 'Printable wall art & posters' },
-    eBooks: { label: 'eBooks', subtitle: 'Digital books & stories' },
+    eBooks: { label: 'eBooks', subtitle: 'Guides, workbooks & digital books' },
+    Stories: { label: 'Stories', subtitle: 'Illustrated stories & short fiction' },
   },
   subcategories: {
     'T-Shirts': 'T-Shirts',
     Hoodies: 'Hoodies',
     Caps: 'Caps',
-    Stories: 'Stories',
+    'Bedtime Stories': 'Bedtime Stories',
+    'Illustrated Tales': 'Illustrated Tales',
+    'Short Stories': 'Short Stories',
     Guides: 'Guides',
     Workbooks: 'Workbooks',
     Journals: 'Journals',
@@ -469,8 +481,8 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     ownerStudio: 'استوديو المالك',
     aboutBadge: 'نبذة عن NAHTAS',
     aboutText:
-      'متجر NAHTAS متخصص في تصاميم PNG شفافة عالية الدقة (5000x5500 بكسل، 300 DPI) مع بلانرز، Wall Art، والكتب الإلكترونية (بما فيها القصص)، وجميع المعاينات محمية بعلامة مائية.',
-    searchPlaceholder: 'ابحث عن منتج رقمي (T-Shirts, Hoodies, Caps, Wall Art...)',
+      'متجر NAHTAS متخصص في تصاميم PNG شفافة عالية الدقة (5000x5500 بكسل، 300 DPI) مع بلانرز، Wall Art، كتب إلكترونية، وقصص مستقلة، وجميع المعاينات محمية بعلامة مائية.',
+    searchPlaceholder: 'ابحث عن منتج رقمي (T-Shirts, Hoodies, Caps, Wall Art, Stories...)',
     searchBtn: 'بحث',
     browseTitle: 'تصفح حسب نوع المنتج الرقمي',
     noProducts: 'لا توجد منتجات مطابقة حالياً.',
@@ -487,6 +499,7 @@ const TRANSLATIONS: Record<Lang, Translation> = {
       Planners: 'أقسام البلانرز',
       'Wall Art': 'أقسام لوحات الحائط',
       eBooks: 'أقسام الكتب الإلكترونية',
+      Stories: 'أقسام القصص',
     },
     genderOptions: {
       all: 'الكل',
@@ -588,13 +601,16 @@ const TRANSLATIONS: Record<Lang, Translation> = {
       Designs: { label: 'Designs', subtitle: 'تصاميم القميص والهودي والكاب (PNG)' },
       Planners: { label: 'Planners', subtitle: 'Printable planners' },
       'Wall Art': { label: 'Wall Art', subtitle: 'Printable wall art & posters' },
-      eBooks: { label: 'eBooks', subtitle: 'الكتب الإلكترونية والقصص' },
+      eBooks: { label: 'eBooks', subtitle: 'أدلة ودفاتر عمل وكتب رقمية' },
+      Stories: { label: 'Stories', subtitle: 'القصص المصورة والروايات القصيرة' },
     },
     subcategories: {
       'T-Shirts': 'تصاميم القميص (T-Shirts)',
       Hoodies: 'تصاميم الهودي (Hoodies)',
       Caps: 'تصاميم الكاب (Caps)',
-      Stories: 'القصص (Stories)',
+      'Bedtime Stories': 'قصص ما قبل النوم',
+      'Illustrated Tales': 'حكايات مصورة',
+      'Short Stories': 'قصص قصيرة',
       Guides: 'أدلة',
       Workbooks: 'دفاتر عمل',
       Journals: 'مذكرات',
@@ -715,6 +731,14 @@ const DEFAULT_DIGITAL_TYPES: DigitalTypeOption[] = [
     hasSubcategory: true,
     measureMode: 'paper',
   },
+  {
+    id: 'Stories',
+    label: 'Stories',
+    color: 'bg-[#E59866]',
+    image: '/Stories.jpeg',
+    hasSubcategory: true,
+    measureMode: 'paper',
+  },
 ];
 
 const DESIGN_SUBCATEGORIES = ['T-Shirts', 'Hoodies', 'Caps'] as const;
@@ -723,7 +747,8 @@ const DEFAULT_SUBCATEGORIES_BY_TYPE: Record<string, string[]> = {
   Designs: [...DESIGN_SUBCATEGORIES],
   Planners: ['Daily Planner', 'Habit Tracker', 'Meal Planner', 'Finance Planner'],
   'Wall Art': ['Minimalist', 'Botanical', 'Typography', 'Abstract'],
-  eBooks: ['Stories', 'Guides', 'Workbooks', 'Journals'],
+  eBooks: ['Guides', 'Workbooks', 'Journals'],
+  Stories: ['Bedtime Stories', 'Illustrated Tales', 'Short Stories'],
 };
 
 type StoreDesign = Design & {
@@ -767,11 +792,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_size_bytes: 4_850_000,
     stock_quantity: 99,
     dimensions: { mode: 'design', unit: 'in', width: '16.6', height: '18.3' },
-    disclosure: {
-      whoMadeIt: 'I did',
-      whatIsIt: 'A finished product',
-      howCreated: 'Created by me',
-    },
+    disclosure: { whoMadeIt: 'I did', whatIsIt: 'A finished product', howCreated: 'Created by me' },
     delivery_key: 'private/designs/t-shirts/demo-tshirt.png',
     created_at: '2026-01-01T00:00:00.000Z',
     tags: ['t-shirts', 'png', 'apparel'],
@@ -794,11 +815,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_size_bytes: 5_100_000,
     stock_quantity: 99,
     dimensions: { mode: 'design', unit: 'in', width: '15.0', height: '17.5' },
-    disclosure: {
-      whoMadeIt: 'I did',
-      whatIsIt: 'A finished product',
-      howCreated: 'Created by me',
-    },
+    disclosure: { whoMadeIt: 'I did', whatIsIt: 'A finished product', howCreated: 'Created by me' },
     delivery_key: 'private/designs/hoodies/demo-hoodie.png',
     created_at: '2026-01-01T00:00:00.000Z',
     tags: ['hoodies', 'png', 'apparel'],
@@ -821,11 +838,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_size_bytes: 2_400_000,
     stock_quantity: 99,
     dimensions: { mode: 'design', unit: 'in', width: '5.5', height: '2.5' },
-    disclosure: {
-      whoMadeIt: 'I did',
-      whatIsIt: 'A finished product',
-      howCreated: 'Created by me',
-    },
+    disclosure: { whoMadeIt: 'I did', whatIsIt: 'A finished product', howCreated: 'Created by me' },
     delivery_key: 'private/designs/caps/demo-cap.png',
     created_at: '2026-01-01T00:00:00.000Z',
     tags: ['caps', 'png', 'apparel'],
@@ -848,11 +861,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_size_bytes: 4_120_000,
     stock_quantity: 99,
     dimensions: { mode: 'design', unit: 'in', width: '16.0', height: '18.0' },
-    disclosure: {
-      whoMadeIt: 'I did',
-      whatIsIt: 'A finished product',
-      howCreated: 'Created by me',
-    },
+    disclosure: { whoMadeIt: 'I did', whatIsIt: 'A finished product', howCreated: 'Created by me' },
     delivery_key: 'private/designs/t-shirts/demo-teacher.png',
     created_at: '2026-01-01T00:00:00.000Z',
     tags: ['teachers', 'png', 't-shirts'],
@@ -875,11 +884,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_size_bytes: 3_120_000,
     stock_quantity: 99,
     dimensions: { mode: 'paper', unit: 'A4' },
-    disclosure: {
-      whoMadeIt: 'I did',
-      whatIsIt: 'A finished product',
-      howCreated: 'Created by me',
-    },
+    disclosure: { whoMadeIt: 'I did', whatIsIt: 'A finished product', howCreated: 'Created by me' },
     delivery_key: 'private/planners/demo-2.pdf',
     created_at: '2026-01-01T00:00:00.000Z',
     tags: ['planner', 'printable', 'habits'],
@@ -902,25 +907,21 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_size_bytes: 5_200_000,
     stock_quantity: 99,
     dimensions: { mode: 'design', unit: 'in', width: '18', height: '24' },
-    disclosure: {
-      whoMadeIt: 'I did',
-      whatIsIt: 'A finished product',
-      howCreated: 'Created by me',
-    },
+    disclosure: { whoMadeIt: 'I did', whatIsIt: 'A finished product', howCreated: 'Created by me' },
     delivery_key: 'private/wall-art/demo-3.pdf',
     created_at: '2026-01-01T00:00:00.000Z',
     tags: ['wall art', 'poster', 'botanical'],
   },
   {
     id: 'demo-4',
-    title: 'Starlit Bedtime Stories eBook',
-    description: 'Illustrated digital story eBook included under eBooks',
+    title: 'Creator Launch Workbook eBook',
+    description: 'Digital workbook and guide for creators',
     category: 'eBooks',
-    subcategory: 'Stories',
+    subcategory: 'Workbooks',
     gender: 'unisex',
-    ageGroup: 'kids_teens',
-    section: 'Kids & Bedtime Stories',
-    niche: 'Stories',
+    ageGroup: 'adults',
+    section: 'Workbooks & Journals',
+    niche: 'Workbooks',
     price_cents: 999,
     preview_url: '/ebooks.jpeg',
     mockup_urls: ['/ebooks.jpeg'],
@@ -929,14 +930,33 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     file_size_bytes: 6_400_000,
     stock_quantity: 99,
     dimensions: { mode: 'paper', unit: 'US Letter' },
-    disclosure: {
-      whoMadeIt: 'I did',
-      whatIsIt: 'A finished product',
-      howCreated: 'Created by me',
-    },
+    disclosure: { whoMadeIt: 'I did', whatIsIt: 'A finished product', howCreated: 'Created by me' },
     delivery_key: 'private/ebooks/demo-4.epub',
     created_at: '2026-01-01T00:00:00.000Z',
-    tags: ['ebooks', 'stories', 'digital book'],
+    tags: ['ebooks', 'workbooks', 'digital book'],
+  },
+  {
+    id: 'demo-story',
+    title: 'Starlit Bedtime Stories',
+    description: 'Illustrated digital bedtime story collection',
+    category: 'Stories',
+    subcategory: 'Bedtime Stories',
+    gender: 'unisex',
+    ageGroup: 'kids_teens',
+    section: 'Bedtime & Kids Stories',
+    niche: 'Bedtime Stories',
+    price_cents: 799,
+    preview_url: '/Stories.jpeg',
+    mockup_urls: ['/Stories.jpeg'],
+    image_url: '/Stories.jpeg',
+    file_name: 'demo-story.pdf',
+    file_size_bytes: 4_600_000,
+    stock_quantity: 99,
+    dimensions: { mode: 'paper', unit: 'US Letter' },
+    disclosure: { whoMadeIt: 'I did', whatIsIt: 'A finished product', howCreated: 'Created by me' },
+    delivery_key: 'private/stories/demo-story.pdf',
+    created_at: '2026-01-01T00:00:00.000Z',
+    tags: ['stories', 'bedtime', 'kids'],
   },
 ];
 
@@ -1004,21 +1024,31 @@ function normalizeDigitalTypes(raw: DigitalTypeOption[]): DigitalTypeOption[] {
   const mapped = raw
     .filter((item) => !removedIds.has(item.id))
     .map((item) => {
-      if (item.id === 'Apparel PNG') {
-        return { ...item, id: 'Designs', label: 'Designs' };
-      }
-      if (item.id === 'Wall Art') {
-        return { ...item, image: '/cat-wall-art.jpeg', hasSubcategory: true };
-      }
-      if (item.id === 'eBooks') {
-        return { ...item, image: '/ebooks.jpeg', hasSubcategory: true };
-      }
+      if (item.id === 'Apparel PNG') return { ...item, id: 'Designs', label: 'Designs' };
+      if (item.id === 'Wall Art') return { ...item, image: '/cat-wall-art.jpeg', hasSubcategory: true };
+      if (item.id === 'eBooks') return { ...item, image: '/ebooks.jpeg', hasSubcategory: true };
+      if (item.id === 'Stories') return { ...item, image: '/Stories.jpeg', hasSubcategory: true };
       return item;
     });
 
+  const hasStories = mapped.some((item) => item.id === 'Stories');
+  const withStories = hasStories
+    ? mapped
+    : [
+        ...mapped,
+        {
+          id: 'Stories',
+          label: 'Stories',
+          color: 'bg-[#E59866]',
+          image: '/Stories.jpeg',
+          hasSubcategory: true,
+          measureMode: 'paper' as const,
+        },
+      ];
+
   const deduped: DigitalTypeOption[] = [];
   const seen = new Set<string>();
-  for (const item of mapped) {
+  for (const item of withStories) {
     if (seen.has(item.id)) continue;
     seen.add(item.id);
     deduped.push(item);
@@ -1041,7 +1071,7 @@ function normalizeSubcategories(raw: Record<string, string[]>): Record<string, s
     }
     next[targetKey] = [...new Set([...(next[targetKey] ?? []), ...value])];
   }
-  next.eBooks = [...new Set(['Stories', ...(next.eBooks ?? [])])];
+  next.Stories = [...new Set([...DEFAULT_SUBCATEGORIES_BY_TYPE.Stories, ...(next.Stories ?? [])])];
   return next;
 }
 
@@ -1167,9 +1197,7 @@ export default function App() {
   const handlePayPalSuccess = useCallback(
     async (details: PayPalOrderDetails) => {
       setCheckoutError('');
-      const summary = cart
-        .map((line) => `${line.design.title} x${line.qty}`)
-        .join(', ');
+      const summary = cart.map((line) => `${line.design.title} x${line.qty}`).join(', ');
 
       const result = await recordPayPalOrder({
         paypalOrderId: details.paypalOrderId,
@@ -1238,7 +1266,9 @@ export default function App() {
 
   const sectionHeading = useMemo(() => {
     if (!selectedCategory) return t.sectionFilterLabel;
-    return t.sectionTitlesByCategory[selectedCategory] ?? `${selectedCategory} ${t.sectionFilterLabel}`;
+    return (
+      t.sectionTitlesByCategory[selectedCategory] ?? `${selectedCategory} ${t.sectionFilterLabel}`
+    );
   }, [selectedCategory, t.sectionFilterLabel, t.sectionTitlesByCategory]);
 
   const isOwnerLink = useMemo(() => {
@@ -1261,8 +1291,7 @@ export default function App() {
   const enrichedDesigns = useMemo<StoreDesign[]>(() => {
     return designs.map((item) => {
       const sold =
-        (soldUnitsByProduct.get(item.id) ?? 0) +
-        (soldUnitsByProduct.get(item.title) ?? 0);
+        (soldUnitsByProduct.get(item.id) ?? 0) + (soldUnitsByProduct.get(item.title) ?? 0);
       return {
         ...item,
         bestseller: sold > 0,
@@ -1460,11 +1489,7 @@ export default function App() {
             file_size_bytes: uploadedFile.size,
             stock_quantity: Math.max(1, Number(newStockQty || 1)),
             dimensions,
-            disclosure: {
-              whoMadeIt,
-              whatIsIt,
-              howCreated,
-            },
+            disclosure: { whoMadeIt, whatIsIt, howCreated },
             delivery_key: deliveryKey,
           }
         : (item as StoreDesign)
@@ -1486,9 +1511,7 @@ export default function App() {
     setView('dashboard');
   };
 
-  const categorySubcategories = selectedCategory
-    ? subcategoriesByType[selectedCategory] ?? []
-    : [];
+  const categorySubcategories = selectedCategory ? subcategoriesByType[selectedCategory] ?? [] : [];
 
   const filteredDesigns = useMemo(() => {
     return enrichedDesigns.filter((item) => {
@@ -1500,11 +1523,8 @@ export default function App() {
         selectedGenderFilter === 'all'
           ? true
           : item.gender === selectedGenderFilter || item.gender === 'unisex';
-      const matchesAge =
-        selectedAgeFilter === 'all' ? true : item.ageGroup === selectedAgeFilter;
-      const matchesSection = selectedSectionFilter
-        ? item.section === selectedSectionFilter
-        : true;
+      const matchesAge = selectedAgeFilter === 'all' ? true : item.ageGroup === selectedAgeFilter;
+      const matchesSection = selectedSectionFilter ? item.section === selectedSectionFilter : true;
       const q = activeQuery.trim().toLowerCase();
       const matchesQuery = q
         ? [
@@ -1658,11 +1678,11 @@ export default function App() {
                 <h2 className="text-2xl font-black">{t.browseTitle}</h2>
               </div>
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 {digitalTypes.map((type) => {
                   const meta = t.categories[type.id] ?? {
                     label: type.label,
-                    subtitle: type.id === 'eBooks' ? 'eBooks & Stories' : 'Digital downloads',
+                    subtitle: 'Digital downloads',
                   };
                   return (
                     <button
@@ -1671,7 +1691,7 @@ export default function App() {
                       onClick={() => openCategory(type.id, 'all')}
                       className="group overflow-hidden rounded-3xl border-2 border-[#2D241E] bg-white text-start shadow-[5px_5px_0px_#2D241E] transition hover:-translate-y-0.5"
                     >
-                      <div className={`aspect-[4/3] w-full overflow-hidden ${type.color}`}>
+                      <div className={`aspect-square w-full overflow-hidden ${type.color}`}>
                         <img
                           src={type.image}
                           alt={meta.label}
@@ -1680,9 +1700,7 @@ export default function App() {
                       </div>
                       <div className="p-4">
                         <p className="text-lg font-black">{meta.label}</p>
-                        <p className="mt-1 text-xs font-bold text-[#2D241E]/70">
-                          {meta.subtitle}
-                        </p>
+                        <p className="mt-1 text-xs font-bold text-[#2D241E]/70">{meta.subtitle}</p>
                       </div>
                     </button>
                   );
@@ -2071,9 +2089,7 @@ export default function App() {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
-                      <label className="mb-1 block text-xs font-black">
-                        {t.genderFilterLabel}
-                      </label>
+                      <label className="mb-1 block text-xs font-black">{t.genderFilterLabel}</label>
                       <select
                         value={newGender}
                         onChange={(e) => {
@@ -2096,9 +2112,7 @@ export default function App() {
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-black">
-                        {t.ageFilterLabel}
-                      </label>
+                      <label className="mb-1 block text-xs font-black">{t.ageFilterLabel}</label>
                       <select
                         value={newAgeGroup}
                         onChange={(e) => {
