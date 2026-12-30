@@ -175,29 +175,31 @@ type Translation = {
   subcategories: Record<string, string>;
 };
 
+const ALL_SECTIONS_20: readonly string[] = [
+  'Valentines Day',
+  'Fall & Winter Season',
+  'Teachers & School',
+  'Healthcare & Nurses',
+  'Work & Career',
+  'Animals & Pets',
+  'Coffee & Cozy',
+  'Reading & Book Lovers',
+  'Western & Cowgirl',
+  'Family & Friendship',
+  'Love & Couples',
+  'Funny & Quotes',
+  'Sports & Outdoor Life',
+  'Home & Everyday Life',
+  'Mindset & Discipline',
+  'Travel & Nature',
+  'Hobby & Craft',
+  'Retro Art',
+  'Typography Art',
+  'Floral & Botanical Art',
+];
+
 const SECTIONS_BY_AUDIENCE: Record<AudienceKey, readonly string[]> = {
-  women: [
-    'Valentines Day',
-    'Fall & Winter Season',
-    'Teachers & School',
-    'Healthcare & Nurses',
-    'Work & Career',
-    'Animals & Pets',
-    'Coffee & Cozy',
-    'Reading & Book Lovers',
-    'Western & Cowgirl',
-    'Family & Friendship',
-    'Love & Couples',
-    'Funny & Quotes',
-    'Sports & Outdoor Life',
-    'Home & Everyday Life',
-    'Mindset & Discipline',
-    'Travel & Nature',
-    'Hobby & Craft',
-    'Retro Art',
-    'Typography Art',
-    'Floral & Botanical Art',
-  ],
+  women: [...ALL_SECTIONS_20],
   men: [
     'Streetwear & Urban Culture',
     'Gym, Lifting & Fitness',
@@ -804,7 +806,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'Botanical',
     gender: 'women',
     ageGroup: 'seniors',
-    section: 'Floral & Botanical',
+    section: 'Floral & Botanical Art',
     niche: 'Botanical',
     price_cents: 799,
     preview_url: '/cat-wall-art.jpeg',
@@ -888,13 +890,7 @@ function getSectionsForFilters(
   } else if (gender === 'women' || gender === 'men' || gender === 'unisex') {
     base = [...SECTIONS_BY_AUDIENCE[gender]];
   } else {
-    base = Array.from(
-      new Set([
-        ...SECTIONS_BY_AUDIENCE.women,
-        ...SECTIONS_BY_AUDIENCE.men,
-        ...SENIOR_SECTIONS,
-      ])
-    );
+    base = [...ALL_SECTIONS_20];
   }
 
   if (subcategory && GARMENT_SECTION_BOOST[subcategory]) {
@@ -1048,7 +1044,7 @@ export default function App() {
   const [newSubcategory, setNewSubcategory] = useState<string>(DESIGN_SUBCATEGORIES[0]);
   const [newGender, setNewGender] = useState<AudienceKey>('women');
   const [newAgeGroup, setNewAgeGroup] = useState<Exclude<AgeFilter, 'all'>>('young_adults');
-  const [newSection, setNewSection] = useState<string>(SECTIONS_BY_AUDIENCE.women[0]);
+  const [newSection, setNewSection] = useState<string>(ALL_SECTIONS_20[0]);
 
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
