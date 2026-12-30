@@ -31,7 +31,7 @@ const STORAGE_KEY = 'nahtas_cart_v1';
 const LANG_KEY = 'nahtas_lang_v1';
 const DIGITAL_TYPES_KEY = 'nahtas_digital_types_v2';
 const SUBCATEGORIES_KEY = 'nahtas_subcategories_v3';
-const ITEMS_PER_PAGE = 4;
+const ITEMS_PER_PAGE = 8;
 
 type CategoryTab = 'all' | 'bestsellers' | 'bundles';
 type DashboardTab = 'products' | 'reviews';
@@ -772,6 +772,33 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     tags: ['caps', 'png', 'apparel'],
   },
   {
+    id: 'demo-1b',
+    title: 'Retro Teacher PNG Graphic',
+    description: 'Transparent PNG artwork for classroom tees',
+    category: 'Designs',
+    subcategory: 'T-Shirts',
+    gender: 'women',
+    ageGroup: 'adults',
+    section: 'Teachers & School',
+    niche: 'T-Shirts',
+    price_cents: 699,
+    preview_url: '/apparel.jpg',
+    mockup_urls: ['/apparel.jpg'],
+    image_url: '/apparel.jpg',
+    file_name: 'demo-teacher.png',
+    file_size_bytes: 4_120_000,
+    stock_quantity: 99,
+    dimensions: { mode: 'design', unit: 'in', width: '16.0', height: '18.0' },
+    disclosure: {
+      whoMadeIt: 'I did',
+      whatIsIt: 'A finished product',
+      howCreated: 'Created by me',
+    },
+    delivery_key: 'private/designs/t-shirts/demo-teacher.png',
+    created_at: '2026-01-01T00:00:00.000Z',
+    tags: ['teachers', 'png', 't-shirts'],
+  },
+  {
     id: 'demo-2',
     title: 'Daily Wellness & Habit Planner',
     description: 'Daily Wellness & Habit Planner',
@@ -1452,7 +1479,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FAF5EB] text-[#2D241E]">
-      <div className="border-b-2 border-[#2D241E] bg-[#2D241E] px-4 py-2 text-center text-xs font-extrabold text-[#FAF5EB]">
+      <div className="border-b-2 border-[#2D241E] bg-[#2D241E] px-4 py-1.5 text-center text-[11px] font-extrabold text-[#FAF5EB]">
         {t.banner} • {SITE_URL}
       </div>
 
@@ -1478,9 +1505,9 @@ export default function App() {
         }}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-[1600px] px-3 py-5 sm:px-5">
         {ownerNotice && (
-          <div className="mb-6 rounded-2xl border-2 border-[#2D241E] bg-[#CE9E6E]/35 px-4 py-3 text-sm font-extrabold text-[#2D241E]">
+          <div className="mb-4 rounded-2xl border-2 border-[#2D241E] bg-[#CE9E6E]/35 px-4 py-2 text-xs font-extrabold text-[#2D241E]">
             {ownerNotice}
           </div>
         )}
@@ -1519,7 +1546,7 @@ export default function App() {
             </form>
           </section>
         ) : view === 'home' ? (
-          <div className="space-y-10">
+          <div className="space-y-8">
             <section className="rounded-3xl border-2 border-[#2D241E] bg-white p-6 shadow-[6px_6px_0px_#2D241E] sm:p-8">
               <span className="inline-block rounded-full border-2 border-[#2D241E] bg-[#CE9E6E]/35 px-3 py-1 text-xs font-black">
                 {t.aboutBadge}
@@ -1588,16 +1615,16 @@ export default function App() {
             </section>
           </div>
         ) : view === 'category' ? (
-          <section className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => handleNavigate('home')}
-                className="inline-flex items-center gap-2 rounded-full border-2 border-[#2D241E] bg-white px-4 py-2 text-xs font-black"
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#2D241E] bg-white px-3.5 py-1.5 text-xs font-black"
               >
-                <ArrowLeft className="h-4 w-4" /> {t.backHome}
+                <ArrowLeft className="h-3.5 w-3.5" /> {t.backHome}
               </button>
-              <h1 className="text-2xl font-black">
+              <h1 className="text-xl font-black">
                 {activeQuery
                   ? `"${activeQuery}"`
                   : t.categories[selectedCategory ?? '']?.label ?? selectedCategory}
@@ -1608,11 +1635,11 @@ export default function App() {
               </h1>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <aside className="h-fit space-y-5 rounded-3xl border-2 border-[#2D241E] bg-white p-5 shadow-[5px_5px_0px_#2D241E] lg:col-span-3">
-                <div className="flex items-center justify-between border-b-2 border-[#2D241E] pb-3">
-                  <span className="inline-flex items-center gap-2 text-sm font-black">
-                    <SlidersHorizontal className="h-4 w-4 text-[#C6613A]" />
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[205px_minmax(0,1fr)_225px]">
+              <aside className="h-fit space-y-3.5 rounded-2xl border-2 border-[#2D241E] bg-white p-3.5 shadow-[4px_4px_0px_#2D241E]">
+                <div className="flex items-center justify-between border-b-2 border-[#2D241E] pb-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black">
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#C6613A]" />
                     {t.filtersTitle}
                   </span>
                   <button
@@ -1624,16 +1651,16 @@ export default function App() {
                       setSelectedSectionFilter(null);
                       setCurrentPage(1);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#2D241E] bg-[#FAF5EB] px-2.5 py-1 text-[11px] font-extrabold"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#2D241E] bg-[#FAF5EB] px-2 py-0.5 text-[10px] font-extrabold"
                   >
-                    <RotateCcw className="h-3 w-3" /> {t.resetFilters}
+                    <RotateCcw className="h-2.5 w-2.5" /> {t.resetFilters}
                   </button>
                 </div>
 
                 {categorySubcategories.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-black text-[#C6613A]">{t.itemFilterLabel}</p>
-                    <div className="flex flex-wrap gap-1.5">
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-black text-[#C6613A]">{t.itemFilterLabel}</p>
+                    <div className="flex flex-wrap gap-1">
                       <button
                         type="button"
                         onClick={() => {
@@ -1641,7 +1668,7 @@ export default function App() {
                           setSelectedSectionFilter(null);
                           setCurrentPage(1);
                         }}
-                        className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-extrabold ${
+                        className={`rounded-full border border-[#2D241E] px-2.5 py-0.5 text-[11px] font-extrabold ${
                           selectedSubcategoryFilter === null
                             ? 'bg-[#2D241E] text-[#FAF5EB]'
                             : 'bg-[#FAF5EB] text-[#2D241E]'
@@ -1658,7 +1685,7 @@ export default function App() {
                             setSelectedSectionFilter(null);
                             setCurrentPage(1);
                           }}
-                          className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-extrabold ${
+                          className={`rounded-full border border-[#2D241E] px-2.5 py-0.5 text-[11px] font-extrabold ${
                             selectedSubcategoryFilter === sub
                               ? 'bg-[#C6613A] text-[#FAF5EB]'
                               : 'bg-[#FAF5EB] text-[#2D241E]'
@@ -1671,9 +1698,9 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <p className="text-xs font-black text-[#C6613A]">{t.genderFilterLabel}</p>
-                  <div className="grid grid-cols-1 gap-1.5">
+                <div className="space-y-1">
+                  <p className="text-[11px] font-black text-[#C6613A]">{t.genderFilterLabel}</p>
+                  <div className="grid grid-cols-1 gap-1">
                     {(Object.keys(t.genderOptions) as GenderFilter[]).map((g) => (
                       <button
                         key={g}
@@ -1683,7 +1710,7 @@ export default function App() {
                           setSelectedSectionFilter(null);
                           setCurrentPage(1);
                         }}
-                        className={`rounded-xl border-2 border-[#2D241E] px-3 py-1.5 text-start text-xs font-extrabold ${
+                        className={`rounded-lg border border-[#2D241E] px-2.5 py-1 text-start text-[11px] font-extrabold ${
                           selectedGenderFilter === g
                             ? 'bg-[#2D241E] text-[#FAF5EB]'
                             : 'bg-[#FAF5EB] text-[#2D241E]'
@@ -1695,9 +1722,9 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <p className="text-xs font-black text-[#C6613A]">{t.ageFilterLabel}</p>
-                  <div className="grid grid-cols-1 gap-1.5">
+                <div className="space-y-1">
+                  <p className="text-[11px] font-black text-[#C6613A]">{t.ageFilterLabel}</p>
+                  <div className="grid grid-cols-1 gap-1">
                     {(Object.keys(t.ageOptions) as AgeFilter[]).map((age) => (
                       <button
                         key={age}
@@ -1707,7 +1734,7 @@ export default function App() {
                           setSelectedSectionFilter(null);
                           setCurrentPage(1);
                         }}
-                        className={`rounded-xl border-2 border-[#2D241E] px-3 py-1.5 text-start text-xs font-extrabold ${
+                        className={`rounded-lg border border-[#2D241E] px-2.5 py-1 text-start text-[11px] font-extrabold ${
                           selectedAgeFilter === age
                             ? 'bg-[#C6613A] text-[#FAF5EB]'
                             : 'bg-[#FAF5EB] text-[#2D241E]'
@@ -1720,21 +1747,21 @@ export default function App() {
                 </div>
               </aside>
 
-              <div className="space-y-6 lg:col-span-6">
+              <div className="min-w-0 space-y-4">
                 {pageItems.length === 0 ? (
-                  <div className="rounded-3xl border-2 border-[#2D241E] bg-white p-8 text-center font-bold">
+                  <div className="rounded-2xl border-2 border-[#2D241E] bg-white p-8 text-center text-sm font-bold">
                     {t.noProducts}
                   </div>
                 ) : (
                   <>
-                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                       {pageItems.map((item) => (
                         <article
                           key={item.id}
-                          className="flex flex-col justify-between rounded-3xl border-2 border-[#2D241E] bg-white p-4 shadow-[4px_4px_0px_#2D241E]"
+                          className="flex flex-col justify-between rounded-2xl border-2 border-[#2D241E] bg-white p-3 shadow-[3px_3px_0px_#2D241E]"
                         >
                           <div>
-                            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border-2 border-[#2D241E] bg-[#FAF5EB]">
+                            <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-[#2D241E] bg-[#FAF5EB]">
                               <img
                                 src={item.preview_url || item.image_url}
                                 alt={item.title}
@@ -1744,26 +1771,24 @@ export default function App() {
                               />
                               <Watermark />
                             </div>
-                            <p className="mt-3 text-[11px] font-extrabold text-[#C6613A]">
+                            <p className="mt-2 truncate text-[10px] font-extrabold text-[#C6613A]">
                               {item.category}
                               {item.subcategory
                                 ? ` • ${t.subcategories[item.subcategory] ?? item.subcategory}`
                                 : ''}
                             </p>
-                            <h2 className="mt-1 text-base font-black">{item.title}</h2>
-                            <p className="mt-1 text-[11px] font-bold text-[#2D241E]/70">
+                            <h2 className="mt-0.5 line-clamp-1 text-sm font-black">{item.title}</h2>
+                            <p className="mt-0.5 line-clamp-1 text-[10px] font-bold text-[#2D241E]/70">
                               {item.gender ? t.genderOptions[item.gender] : ''}
-                              {item.gender && item.ageGroup ? ' • ' : ''}
-                              {item.ageGroup ? t.ageOptions[item.ageGroup] : ''}
                               {item.section ? ` • ${item.section}` : ''}
                             </p>
-                            <p className="mt-1 text-xs text-[#2D241E]/75">
+                            <p className="mt-0.5 text-[10px] text-[#2D241E]/70">
                               {formatFileSize(item.file_size_bytes)}
                             </p>
                           </div>
 
-                          <div className="mt-4 flex items-center justify-between gap-2">
-                            <span className="text-sm font-black">
+                          <div className="mt-3 flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-black">
                               ${(item.price_cents / 100).toFixed(2)}
                             </span>
                             <button
@@ -1782,7 +1807,7 @@ export default function App() {
                                 });
                                 setCartOpen(true);
                               }}
-                              className="rounded-full border-2 border-[#2D241E] bg-[#C6613A] px-3.5 py-1.5 text-xs font-black text-[#FAF5EB]"
+                              className="rounded-full border border-[#2D241E] bg-[#C6613A] px-2.5 py-1 text-[11px] font-black text-[#FAF5EB]"
                             >
                               {t.addToCart}
                             </button>
@@ -1792,14 +1817,14 @@ export default function App() {
                     </div>
 
                     {totalPages > 1 && (
-                      <div className="flex items-center justify-center gap-3 pt-4">
+                      <div className="flex items-center justify-center gap-3 pt-2">
                         <button
                           type="button"
                           disabled={safePage <= 1}
                           onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                          className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-white px-4 py-1.5 text-xs font-black disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-white px-3.5 py-1 text-xs font-black disabled:opacity-40"
                         >
-                          <ChevronLeft className="h-4 w-4" /> {t.prevPage}
+                          <ChevronLeft className="h-3.5 w-3.5" /> {t.prevPage}
                         </button>
                         <span className="text-xs font-black">
                           {safePage} / {totalPages}
@@ -1808,9 +1833,9 @@ export default function App() {
                           type="button"
                           disabled={safePage >= totalPages}
                           onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                          className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-white px-4 py-1.5 text-xs font-black disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-full border-2 border-[#2D241E] bg-white px-3.5 py-1 text-xs font-black disabled:opacity-40"
                         >
-                          {t.nextPage} <ChevronRight className="h-4 w-4" />
+                          {t.nextPage} <ChevronRight className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     )}
@@ -1818,22 +1843,22 @@ export default function App() {
                 )}
               </div>
 
-              <aside className="h-fit rounded-3xl border-2 border-[#2D241E] bg-white p-5 shadow-[5px_5px_0px_#2D241E] lg:col-span-3 lg:order-last">
-                <div className="mb-3 flex items-center justify-between border-b-2 border-[#2D241E] pb-3">
-                  <h2 className="text-sm font-black text-[#C6613A]">{t.sectionFilterLabel}</h2>
-                  <span className="rounded-full border border-[#2D241E] bg-[#FAF5EB] px-2 py-0.5 text-[11px] font-black">
+              <aside className="h-fit rounded-2xl border-2 border-[#2D241E] bg-white p-3.5 shadow-[4px_4px_0px_#2D241E]">
+                <div className="mb-2.5 flex items-center justify-between border-b-2 border-[#2D241E] pb-2">
+                  <h2 className="text-xs font-black text-[#C6613A]">{t.sectionFilterLabel}</h2>
+                  <span className="rounded-full border border-[#2D241E] bg-[#FAF5EB] px-2 py-0.5 text-[10px] font-black">
                     {availableSections.length}
                   </span>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedSectionFilter(null);
                       setCurrentPage(1);
                     }}
-                    className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-extrabold ${
+                    className={`rounded-full border border-[#2D241E] px-2.5 py-0.5 text-[11px] font-extrabold ${
                       selectedSectionFilter === null
                         ? 'bg-[#2D241E] text-[#FAF5EB]'
                         : 'bg-[#FAF5EB] text-[#2D241E]'
@@ -1849,7 +1874,7 @@ export default function App() {
                         setSelectedSectionFilter((prev) => (prev === sec ? null : sec));
                         setCurrentPage(1);
                       }}
-                      className={`rounded-full border-2 border-[#2D241E] px-3 py-1 text-xs font-bold transition ${
+                      className={`rounded-full border border-[#2D241E] px-2.5 py-0.5 text-[11px] font-bold transition ${
                         selectedSectionFilter === sec
                           ? 'bg-[#C6613A] text-[#FAF5EB]'
                           : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/35'
