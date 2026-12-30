@@ -39,6 +39,12 @@ type GenderFilter = 'all' | 'women' | 'men' | 'unisex';
 type AgeFilter = 'all' | 'kids_teens' | 'young_adults' | 'adults' | 'seniors';
 type AudienceKey = Exclude<GenderFilter, 'all'>;
 
+type SectionItem = {
+  id: string;
+  en: string;
+  ar: string;
+};
+
 type OwnerOrderDetailed = OwnerOrderSummary & {
   product_id?: string;
   product_title: string;
@@ -97,6 +103,7 @@ type Translation = {
   genderFilterLabel: string;
   ageFilterLabel: string;
   sectionFilterLabel: string;
+  sectionTitlesByCategory: Record<string, string>;
   genderOptions: Record<GenderFilter, string>;
   ageOptions: Record<AgeFilter, string>;
   allTab: string;
@@ -175,31 +182,71 @@ type Translation = {
   subcategories: Record<string, string>;
 };
 
-const ALL_SECTIONS_20: readonly string[] = [
-  'Valentines Day',
-  'Fall & Winter Season',
-  'Teachers & School',
-  'Healthcare & Nurses',
-  'Work & Career',
-  'Animals & Pets',
-  'Coffee & Cozy',
-  'Reading & Book Lovers',
-  'Western & Cowgirl',
-  'Family & Friendship',
-  'Love & Couples',
-  'Funny & Quotes',
-  'Sports & Outdoor Life',
-  'Home & Everyday Life',
-  'Mindset & Discipline',
-  'Travel & Nature',
-  'Hobby & Craft',
-  'Retro Art',
-  'Typography Art',
-  'Floral & Botanical Art',
+const DESIGNS_SECTIONS_20: readonly SectionItem[] = [
+  { id: 'valentines-day', en: 'Valentines Day', ar: 'عيد الحب' },
+  { id: 'fall-winter-season', en: 'Fall & Winter Season', ar: 'الخريف والشتاء' },
+  { id: 'teachers-school', en: 'Teachers & School', ar: 'المعلمون والمدرسة' },
+  { id: 'healthcare-nurses', en: 'Healthcare & Nurses', ar: 'الصحة والتمريض' },
+  { id: 'work-career', en: 'Work & Career', ar: 'العمل والمهن' },
+  { id: 'animals-pets', en: 'Animals & Pets', ar: 'الحيوانات والأليفة' },
+  { id: 'coffee-cozy', en: 'Coffee & Cozy', ar: 'القهوة والأجواء الدافئة' },
+  { id: 'reading-book-lovers', en: 'Reading & Book Lovers', ar: 'القراءة ومحبو الكتب' },
+  { id: 'western-cowgirl', en: 'Western & Cowgirl', ar: 'النمط الغربي والكاوغيرل' },
+  { id: 'family-friendship', en: 'Family & Friendship', ar: 'العائلة والصداقة' },
+  { id: 'love-couples', en: 'Love & Couples', ar: 'الحب والأزواج' },
+  { id: 'funny-quotes', en: 'Funny & Quotes', ar: 'طرائف واقتباسات' },
+  { id: 'sports-outdoor-life', en: 'Sports & Outdoor Life', ar: 'الرياضة والأنشطة الخارجية' },
+  { id: 'home-everyday-life', en: 'Home & Everyday Life', ar: 'المنزل والحياة اليومية' },
+  { id: 'mindset-discipline', en: 'Mindset & Discipline', ar: 'العقلية والانضباط' },
+  { id: 'travel-nature', en: 'Travel & Nature', ar: 'السفر والطبيعة' },
+  { id: 'hobby-craft', en: 'Hobby & Craft', ar: 'الهوايات والأشغال' },
+  { id: 'retro-art', en: 'Retro Art', ar: 'فن الريترو' },
+  { id: 'typography-art', en: 'Typography Art', ar: 'فن الخطوط' },
+  { id: 'floral-botanical-art', en: 'Floral & Botanical Art', ar: 'الورود والنباتات' },
 ];
 
-const SECTIONS_BY_AUDIENCE: Record<AudienceKey, readonly string[]> = {
-  women: [...ALL_SECTIONS_20],
+const PLANNERS_SECTIONS: readonly SectionItem[] = [
+  { id: 'daily-weekly-monthly', en: 'Daily, Weekly & Monthly', ar: 'يومي وأسبوعي وشهري' },
+  { id: 'habit-wellness', en: 'Habit & Wellness', ar: 'العادات والعافية' },
+  { id: 'budget-finance', en: 'Budget & Finance', ar: 'الميزانية والمالية' },
+  { id: 'study-school', en: 'Study & School', ar: 'الدراسة والمدرسة' },
+  { id: 'work-productivity', en: 'Work & Productivity', ar: 'العمل والإنتاجية' },
+  { id: 'fitness-meal', en: 'Fitness & Meal', ar: 'اللياقة والوجبات' },
+  { id: 'minimalist-aesthetic', en: 'Minimalist & Aesthetic', ar: 'بسيط وجمالي' },
+  { id: 'holiday-seasonal', en: 'Holiday & Seasonal', ar: 'المواسم والأعياد' },
+];
+
+const WALL_ART_SECTIONS: readonly SectionItem[] = [
+  { id: 'botanical-floral', en: 'Botanical & Floral', ar: 'نباتي وزهري' },
+  { id: 'minimalist-line-art', en: 'Minimalist & Line Art', ar: 'بسيط وخطوط' },
+  { id: 'abstract-modern', en: 'Abstract & Modern', ar: 'تجريدي وعصري' },
+  { id: 'typography-quotes', en: 'Typography & Quotes', ar: 'خطوط واقتباسات' },
+  { id: 'vintage-retro', en: 'Vintage & Retro', ar: 'كلاسيكي وريترو' },
+  { id: 'kids-nursery', en: 'Kids & Nursery', ar: 'غرف الأطفال' },
+  { id: 'japandi-boho', en: 'Japandi & Boho', ar: 'يابندي وبوهو' },
+  { id: 'architecture-travel', en: 'Architecture & Travel', ar: 'معمار وسفر' },
+];
+
+const EBOOKS_SECTIONS: readonly SectionItem[] = [
+  { id: 'kids-bedtime-stories', en: 'Kids & Bedtime Stories', ar: 'قصص الأطفال والنوم' },
+  { id: 'self-improvement-mindset', en: 'Self-Improvement & Mindset', ar: 'تطوير الذات والعقلية' },
+  { id: 'guides-tutorials', en: 'Guides & Tutorials', ar: 'أدلة وشروحات' },
+  { id: 'workbooks-journals', en: 'Workbooks & Journals', ar: 'دفاتر عمل ومذكرات' },
+  { id: 'business-marketing', en: 'Business & Marketing', ar: 'الأعمال والتسويق' },
+  { id: 'health-lifestyle', en: 'Health & Lifestyle', ar: 'الصحة ونمط الحياة' },
+  { id: 'fiction-short-stories', en: 'Fiction & Short Stories', ar: 'روايات وقصص قصيرة' },
+  { id: 'bundles-collections', en: 'Bundles & Collections', ar: 'حزم ومجموعات' },
+];
+
+const SECTIONS_BY_TYPE: Record<string, readonly SectionItem[]> = {
+  Designs: DESIGNS_SECTIONS_20,
+  Planners: PLANNERS_SECTIONS,
+  'Wall Art': WALL_ART_SECTIONS,
+  eBooks: EBOOKS_SECTIONS,
+};
+
+const SECTIONS_BY_AUDIENCE: Record<AudienceKey, readonly SectionItem[]> = {
+  women: [...DESIGNS_SECTIONS_20],
   men: [
     'Streetwear & Urban Culture',
     'Gym, Lifting & Fitness',
@@ -221,7 +268,7 @@ const SECTIONS_BY_AUDIENCE: Record<AudienceKey, readonly string[]> = {
     'Fatherhood & Dad Life',
     'Fall & Winter Season',
     'Holidays & Gift Drops',
-  ],
+  ].map((label, i) => ({ id: `men-${i}`, en: label, ar: label })),
   unisex: [
     'Fall & Winter Season',
     'Mindset & Discipline',
@@ -233,10 +280,10 @@ const SECTIONS_BY_AUDIENCE: Record<AudienceKey, readonly string[]> = {
     'Animals & Pets',
     'Coffee & Cozy',
     'Holidays & Gift Drops',
-  ],
+  ].map((label, i) => ({ id: `unisex-${i}`, en: label, ar: label })),
 };
 
-const SENIOR_SECTIONS: readonly string[] = [
+const SENIOR_SECTIONS: readonly SectionItem[] = [
   'Retirement & Golden Years',
   'Grandparents & Family Legacy',
   'Gardening & Yard Life',
@@ -257,7 +304,7 @@ const SENIOR_SECTIONS: readonly string[] = [
   'Woodworking & DIY Crafts',
   'Cooking & Baking Classics',
   'Community & Clubs',
-];
+].map((label, i) => ({ id: `senior-${i}`, en: label, ar: label }));
 
 const GARMENT_SECTION_BOOST: Record<string, readonly string[]> = {
   'T-Shirts': ['Typography Art', 'Retro Art', 'Funny & Quotes', 'Streetwear & Urban Culture'],
@@ -290,7 +337,13 @@ const BASE_TRANSLATION: Translation = {
   itemFilterLabel: 'Item Type',
   genderFilterLabel: 'Gender',
   ageFilterLabel: 'Age Group',
-  sectionFilterLabel: 'Design Sections',
+  sectionFilterLabel: 'Sections',
+  sectionTitlesByCategory: {
+    Designs: 'Design Sections',
+    Planners: 'Planner Sections',
+    'Wall Art': 'Wall Art Sections',
+    eBooks: 'eBook Sections',
+  },
   genderOptions: {
     all: 'All',
     women: 'Girls & Women',
@@ -428,7 +481,13 @@ const TRANSLATIONS: Record<Lang, Translation> = {
     itemFilterLabel: 'نوع القطعة',
     genderFilterLabel: 'الجنس',
     ageFilterLabel: 'الفئة العمرية',
-    sectionFilterLabel: 'أقسام التصاميم',
+    sectionFilterLabel: 'الأقسام',
+    sectionTitlesByCategory: {
+      Designs: 'أقسام التصاميم',
+      Planners: 'أقسام البلانرز',
+      'Wall Art': 'أقسام لوحات الحائط',
+      eBooks: 'أقسام الكتب الإلكترونية',
+    },
     genderOptions: {
       all: 'الكل',
       women: 'الفتيات والنساء',
@@ -806,7 +865,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'Habit Tracker',
     gender: 'unisex',
     ageGroup: 'adults',
-    section: 'Mindset & Discipline',
+    section: 'Habit & Wellness',
     niche: 'Habit Tracker',
     price_cents: 899,
     preview_url: '/planners.jpeg',
@@ -833,7 +892,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'Botanical',
     gender: 'women',
     ageGroup: 'seniors',
-    section: 'Floral & Botanical Art',
+    section: 'Botanical & Floral',
     niche: 'Botanical',
     price_cents: 799,
     preview_url: '/cat-wall-art.jpeg',
@@ -860,7 +919,7 @@ const INITIAL_DESIGNS: StoreDesign[] = [
     subcategory: 'Stories',
     gender: 'unisex',
     ageGroup: 'kids_teens',
-    section: 'Animals & Pets',
+    section: 'Kids & Bedtime Stories',
     niche: 'Stories',
     price_cents: 999,
     preview_url: '/ebooks.jpeg',
@@ -906,23 +965,29 @@ const INITIAL_REVIEWS: OwnerReviewItem[] = [
   },
 ];
 
-function getSectionsForFilters(
+function getSectionsForType(
+  category: string | null,
   gender: GenderFilter,
   age: AgeFilter,
   subcategory?: string | null
-): string[] {
-  let base: string[];
+): SectionItem[] {
+  if (category && category !== 'Designs') {
+    return [...(SECTIONS_BY_TYPE[category] ?? [])];
+  }
+
+  let base: SectionItem[];
   if (age === 'seniors') {
     base = [...SENIOR_SECTIONS];
   } else if (gender === 'women' || gender === 'men' || gender === 'unisex') {
     base = [...SECTIONS_BY_AUDIENCE[gender]];
   } else {
-    base = [...ALL_SECTIONS_20];
+    base = [...DESIGNS_SECTIONS_20];
   }
 
   if (subcategory && GARMENT_SECTION_BOOST[subcategory]) {
-    const boosted = GARMENT_SECTION_BOOST[subcategory].filter((sec) => base.includes(sec));
-    const rest = base.filter((sec) => !boosted.includes(sec));
+    const boostedSet = new Set(GARMENT_SECTION_BOOST[subcategory]);
+    const boosted = base.filter((sec) => boostedSet.has(sec.en));
+    const rest = base.filter((sec) => !boostedSet.has(sec.en));
     return [...boosted, ...rest];
   }
   return base;
@@ -1071,7 +1136,7 @@ export default function App() {
   const [newSubcategory, setNewSubcategory] = useState<string>(DESIGN_SUBCATEGORIES[0]);
   const [newGender, setNewGender] = useState<AudienceKey>('women');
   const [newAgeGroup, setNewAgeGroup] = useState<Exclude<AgeFilter, 'all'>>('young_adults');
-  const [newSection, setNewSection] = useState<string>(ALL_SECTIONS_20[0]);
+  const [newSection, setNewSection] = useState<string>(DESIGNS_SECTIONS_20[0].en);
 
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
@@ -1156,14 +1221,25 @@ export default function App() {
   );
 
   const uploadSections = useMemo(
-    () => getSectionsForFilters(newGender, newAgeGroup, newSubcategory),
-    [newGender, newAgeGroup, newSubcategory]
+    () => getSectionsForType(newDigitalType, newGender, newAgeGroup, newSubcategory),
+    [newDigitalType, newGender, newAgeGroup, newSubcategory]
   );
 
   const availableSections = useMemo(
-    () => getSectionsForFilters(selectedGenderFilter, selectedAgeFilter, selectedSubcategoryFilter),
-    [selectedGenderFilter, selectedAgeFilter, selectedSubcategoryFilter]
+    () =>
+      getSectionsForType(
+        selectedCategory,
+        selectedGenderFilter,
+        selectedAgeFilter,
+        selectedSubcategoryFilter
+      ),
+    [selectedCategory, selectedGenderFilter, selectedAgeFilter, selectedSubcategoryFilter]
   );
+
+  const sectionHeading = useMemo(() => {
+    if (!selectedCategory) return t.sectionFilterLabel;
+    return t.sectionTitlesByCategory[selectedCategory] ?? `${selectedCategory} ${t.sectionFilterLabel}`;
+  }, [selectedCategory, t.sectionFilterLabel, t.sectionTitlesByCategory]);
 
   const isOwnerLink = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -1845,7 +1921,7 @@ export default function App() {
 
               <aside className="h-fit rounded-2xl border-2 border-[#2D241E] bg-white p-3.5 shadow-[4px_4px_0px_#2D241E]">
                 <div className="mb-2.5 flex items-center justify-between border-b-2 border-[#2D241E] pb-2">
-                  <h2 className="text-xs font-black text-[#C6613A]">{t.sectionFilterLabel}</h2>
+                  <h2 className="text-xs font-black text-[#C6613A]">{sectionHeading}</h2>
                   <span className="rounded-full border border-[#2D241E] bg-[#FAF5EB] px-2 py-0.5 text-[10px] font-black">
                     {availableSections.length}
                   </span>
@@ -1866,23 +1942,26 @@ export default function App() {
                   >
                     {t.allFilter}
                   </button>
-                  {availableSections.map((sec) => (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => {
-                        setSelectedSectionFilter((prev) => (prev === sec ? null : sec));
-                        setCurrentPage(1);
-                      }}
-                      className={`rounded-full border border-[#2D241E] px-2.5 py-0.5 text-[11px] font-bold transition ${
-                        selectedSectionFilter === sec
-                          ? 'bg-[#C6613A] text-[#FAF5EB]'
-                          : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/35'
-                      }`}
-                    >
-                      {sec}
-                    </button>
-                  ))}
+                  {availableSections.map((sec) => {
+                    const label = lang === 'ar' ? sec.ar : sec.en;
+                    return (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSectionFilter((prev) => (prev === sec.en ? null : sec.en));
+                          setCurrentPage(1);
+                        }}
+                        className={`rounded-full border border-[#2D241E] px-2.5 py-0.5 text-[11px] font-bold transition ${
+                          selectedSectionFilter === sec.en
+                            ? 'bg-[#C6613A] text-[#FAF5EB]'
+                            : 'bg-[#FAF5EB] text-[#2D241E] hover:bg-[#CE9E6E]/35'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
                 </div>
               </aside>
             </div>
@@ -1939,8 +2018,16 @@ export default function App() {
                         value={newDigitalType}
                         onChange={(e) => {
                           const nextType = e.target.value;
+                          const nextSub = (subcategoriesByType[nextType] ?? [])[0] ?? '';
                           setNewDigitalType(nextType);
-                          setNewSubcategory((subcategoriesByType[nextType] ?? [])[0] ?? '');
+                          setNewSubcategory(nextSub);
+                          const nextSecs = getSectionsForType(
+                            nextType,
+                            newGender,
+                            newAgeGroup,
+                            nextSub
+                          );
+                          setNewSection(nextSecs[0]?.en ?? '');
                         }}
                         className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
                       >
@@ -1959,7 +2046,17 @@ export default function App() {
                         </label>
                         <select
                           value={newSubcategory}
-                          onChange={(e) => setNewSubcategory(e.target.value)}
+                          onChange={(e) => {
+                            const nextSub = e.target.value;
+                            setNewSubcategory(nextSub);
+                            const nextSecs = getSectionsForType(
+                              newDigitalType,
+                              newGender,
+                              newAgeGroup,
+                              nextSub
+                            );
+                            setNewSection(nextSecs[0]?.en ?? '');
+                          }}
                           className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
                         >
                           {availableSubcategories.map((sub) => (
@@ -1982,12 +2079,13 @@ export default function App() {
                         onChange={(e) => {
                           const nextGender = e.target.value as AudienceKey;
                           setNewGender(nextGender);
-                          const nextSecs = getSectionsForFilters(
+                          const nextSecs = getSectionsForType(
+                            newDigitalType,
                             nextGender,
                             newAgeGroup,
                             newSubcategory
                           );
-                          setNewSection(nextSecs[0] ?? '');
+                          setNewSection(nextSecs[0]?.en ?? '');
                         }}
                         className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
                       >
@@ -2006,12 +2104,13 @@ export default function App() {
                         onChange={(e) => {
                           const nextAge = e.target.value as Exclude<AgeFilter, 'all'>;
                           setNewAgeGroup(nextAge);
-                          const nextSecs = getSectionsForFilters(
+                          const nextSecs = getSectionsForType(
+                            newDigitalType,
                             newGender,
                             nextAge,
                             newSubcategory
                           );
-                          setNewSection(nextSecs[0] ?? '');
+                          setNewSection(nextSecs[0]?.en ?? '');
                         }}
                         className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
                       >
@@ -2032,8 +2131,8 @@ export default function App() {
                         className="w-full rounded-xl border-2 border-[#2D241E] bg-[#FAF5EB] px-3 py-2 text-sm font-bold"
                       >
                         {uploadSections.map((sec) => (
-                          <option key={sec} value={sec}>
-                            {sec}
+                          <option key={sec.id} value={sec.en}>
+                            {lang === 'ar' ? sec.ar : sec.en}
                           </option>
                         ))}
                       </select>
